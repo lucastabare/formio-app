@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/env.dart';
 import '../../../core/invalidation.dart';
 import '../../../core/providers.dart';
-import '../../../core/utils/json.dart';
 import '../data/gym_repository_impl.dart';
 import '../domain/gym.dart';
 
@@ -11,13 +10,8 @@ final gymRepositoryProvider = Provider<GymRepository>((ref) => GymRepositoryImpl
 
 final todayRoutineProvider = FutureProvider<RutinaDelDia>((ref) => ref.watch(gymRepositoryProvider).routineOfDay());
 
-/// Lunes a domingo de la semana actual, cada día con su rutina.
-final weekPlanProvider = FutureProvider<List<RutinaDelDia>>((ref) {
-  final repo = ref.watch(gymRepositoryProvider);
-  final today = dateOnly(DateTime.now());
-  final monday = today.subtract(Duration(days: today.weekday - 1));
-  return Future.wait([for (var i = 0; i < 7; i++) repo.routineOfDay(monday.add(Duration(days: i)))]);
-});
+/// Lunes a domingo de la semana actual, cada día con su rutina (una sola llamada).
+final weekPlanProvider = FutureProvider<PlanSemanal>((ref) => ref.watch(gymRepositoryProvider).weekPlan());
 
 final planProvider = FutureProvider<Plan?>((ref) => ref.watch(gymRepositoryProvider).plan());
 

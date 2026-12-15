@@ -1,4 +1,5 @@
 import '../../../core/utils/json.dart';
+import 'receta.dart';
 
 class Conversacion {
   const Conversacion({required this.id, required this.titulo, this.fechaUltimoMensaje});
@@ -32,9 +33,8 @@ class MensajeCoach {
   /// Enviado y esperando respuesta (solo local).
   final bool pending;
 
-  /// Receta estructurada de la IA (`{ nombre, ingredientes, pasos, kcalAprox,
-  /// proteinaAprox }`), si la API la reenvía. Hoy el contrato solo garantiza el texto.
-  final Json? receta;
+  /// Receta que propuso el coach (solo en mensajes del coach, y no siempre).
+  final Receta? receta;
 
   bool get esUsuario => rol == 'usuario';
 
@@ -43,11 +43,9 @@ class MensajeCoach {
         rol: asString(j['rol']) ?? 'coach',
         texto: asString(j['texto']) ?? '',
         fechaHora: asDateTime(j['fechaHora']),
-        receta: _receta(j['receta']),
+        receta: Receta.tryParse(j['receta']),
       );
 }
-
-Json? _receta(dynamic v) => v is Map && v.isNotEmpty ? asJson(v) : null;
 
 class RespuestaCoach {
   const RespuestaCoach({
@@ -62,15 +60,15 @@ class RespuestaCoach {
   final String respuesta;
   final DateTime? fechaHora;
 
-  /// Opcional: ver [MensajeCoach.receta].
-  final Json? receta;
+  /// Receta propuesta, o null.
+  final Receta? receta;
 
   factory RespuestaCoach.fromJson(Json j) => RespuestaCoach(
         conversacionId: '${j['conversacionId']}',
         mensajeId: '${j['mensajeId']}',
         respuesta: asString(j['respuesta']) ?? '',
         fechaHora: asDateTime(j['fechaHora']),
-        receta: _receta(j['receta']),
+        receta: Receta.tryParse(j['receta']),
       );
 }
 

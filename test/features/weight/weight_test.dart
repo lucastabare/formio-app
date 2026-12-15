@@ -14,6 +14,7 @@ import '../../helpers/pump.dart';
 class FakeWeightRepository implements WeightRepository {
   final added = <double>[];
   final deleted = <String>[];
+  final updated = <({String id, double kg, DateTime? fechaHora, String? nota})>[];
   WeightOverview data = WeightOverview(
     pesos: [Pesaje(id: 'p1', fechaHora: DateTime(2026, 12, 13, 8), pesoKg: 105.2)],
     diario: [
@@ -32,6 +33,12 @@ class FakeWeightRepository implements WeightRepository {
   Future<Pesaje> add({required double pesoKg, DateTime? fechaHora, String? nota}) async {
     added.add(pesoKg);
     return Pesaje(id: 'n', fechaHora: fechaHora ?? DateTime.now(), pesoKg: pesoKg);
+  }
+
+  @override
+  Future<Pesaje> update(String id, {required double pesoKg, DateTime? fechaHora, String? nota}) async {
+    updated.add((id: id, kg: pesoKg, fechaHora: fechaHora, nota: nota));
+    return Pesaje(id: id, fechaHora: fechaHora ?? DateTime.now(), pesoKg: pesoKg, nota: nota);
   }
 
   @override
@@ -171,5 +178,23 @@ void main() {
     await tester.pump();
     expect(find.text('El peso debe estar entre 30 y 300 kg.'), findsOneWidget);
     expect(repo.added, isEmpty);
+  });
+
+  testWidgets('editar un pesaje usa PUT y conserva id, fecha y nota', (tester) async {
+    final repo = FakeWeightRepository();
+    final original = Pesaje(id: 'p1', fechaHora: DateTime(2026, 12, 13, 8), pesoKg: 105.2, nota: 'en ayunas');
+    await pumpScreen(tester, WeightEntrySheet(editing: original), overrides: [
+      weightRepositoryProvider.overrideWithValue(repo),
+    ]);
+    expect(find.text('Editar peso'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('keypad.⌫')));
+    await tester.tap(find.byKey(const Key('keypad.8')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('weight.save')));
+    await tester.pumpAndSettle();
+
+    expect(repo.updated.single, (id: 'p1', kg: 105.8, fechaHora: DateTime(2026, 12, 13, 8), nota: 'en ayunas'));
+    expect(repo.added, isEmpty);
+    expect(repo.deleted, isEmpty);
   });
 }

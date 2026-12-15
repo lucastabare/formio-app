@@ -42,7 +42,30 @@ class FakeGymRepository implements GymRepository {
   bool finished = false;
 
   @override
-  Future<RutinaDelDia> routineOfDay([DateTime? fecha]) async => RutinaDelDia.fromJson(rutinaJson(sesionId: current?.id));
+  Future<RutinaDelDia> routineOfDay([DateTime? fecha]) async {
+    routineCalls++;
+    return RutinaDelDia.fromJson(rutinaJson(sesionId: current?.id));
+  }
+
+  int weekPlanCalls = 0;
+  int routineCalls = 0;
+
+  @override
+  Future<PlanSemanal> weekPlan([DateTime? fecha]) async {
+    weekPlanCalls++;
+    final monday = dateOnly(DateTime.now()).subtract(Duration(days: DateTime.now().weekday - 1));
+    return PlanSemanal.fromJson({
+      'desde': apiDate(monday),
+      'hasta': apiDate(monday.add(const Duration(days: 6))),
+      'tienePlan': withPlan,
+      'dias': [
+        for (var i = 0; i < 7; i++)
+          i.isEven
+              ? {...rutinaJson(), 'fecha': apiDate(monday.add(Duration(days: i)))}
+              : {'fecha': apiDate(monday.add(Duration(days: i))), 'tipoDia': 'descanso', 'ejercicios': []},
+      ],
+    });
+  }
 
   @override
   Future<Sesion> startSession({DateTime? fecha}) async => current = Sesion(
@@ -152,6 +175,22 @@ void main() {
       expect(s.volumen, 2160);
     });
 
+    test('PlanSemanal: 7 días ordenados de lunes a domingo', () {
+      final w = PlanSemanal.fromJson({
+        'desde': '2026-12-14',
+        'hasta': '2026-12-20',
+        'tienePlan': true,
+        'dias': [
+          for (var d = 20; d >= 14; d--) {'fecha': '2026-12-$d', 'tipoDia': d == 14 ? 'fuerza' : 'descanso', 'ejercicios': []},
+        ],
+      });
+      expect(w.dias, hasLength(7));
+      expect(w.dias.first.fecha, DateTime(2026, 12, 14));
+      expect(w.dias.first.tipoDia, 'fuerza');
+      expect(w.desde, DateTime(2026, 12, 14));
+      expect(w.tienePlan, isTrue);
+    });
+
     test('claveLegible', () => expect(claveLegible('prensa-piernas'), 'Prensa piernas'));
   });
 
@@ -198,10 +237,14 @@ void main() {
   });
 
   testWidgets('pestaña Gym: hoy, racha, plan semanal y rutinas', (tester) async {
+    final repo = FakeGymRepository(withPlan: true);
     await pumpScreen(tester, const GymScreen(), overrides: [
-      gymRepositoryProvider.overrideWithValue(FakeGymRepository(withPlan: true)),
+      gymRepositoryProvider.overrideWithValue(repo),
     ]);
     await tester.pumpAndSettle();
+    // La semana sale de una sola llamada a plan-semanal; rutina-del-dia solo para hoy.
+    expect(repo.weekPlanCalls, 1);
+    expect(repo.routineCalls, 1);
     expect(find.byKey(const Key('gym.start')), findsOneWidget);
     expect(find.text('Plan semanal'), findsOneWidget);
     expect(find.text('A'), findsWidgets);

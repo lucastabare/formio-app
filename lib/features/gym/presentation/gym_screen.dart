@@ -64,7 +64,7 @@ class GymScreen extends ConsumerWidget {
             week.when(
               loading: () => const SizedBox(height: 80, child: AsyncStateView.loading()),
               error: (e, _) => AsyncStateView.error(message: '$e', onRetry: () => ref.invalidate(weekPlanProvider)),
-              data: (days) => _WeekStrip(days),
+              data: (w) => _WeekStrip(w.dias),
             ),
             if (plan.value != null) ...[
               const SectionTitle('Rutinas del plan'),

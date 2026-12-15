@@ -13,6 +13,12 @@ class GymRepositoryImpl implements GymRepository {
       )));
 
   @override
+  Future<PlanSemanal> weekPlan([DateTime? fecha]) async => PlanSemanal.fromJson(asJson(await api.get(
+        '/api/gym/plan-semanal',
+        query: {'fecha': fecha == null ? null : apiDate(fecha)},
+      )));
+
+  @override
   Future<Plan?> plan() async {
     try {
       return Plan.fromJson(asJson(await api.get('/api/plan')));

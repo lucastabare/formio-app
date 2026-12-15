@@ -26,6 +26,17 @@ class WeightRepositoryImpl implements WeightRepository {
   }
 
   @override
+  Future<Pesaje> update(String id, {required double pesoKg, DateTime? fechaHora, String? nota}) async {
+    final data = await api.put('/api/pesos/$id', body: {
+      'pesoKg': pesoKg,
+      if (fechaHora != null) 'fechaHora': apiDateTime(fechaHora),
+      // Se manda siempre: la API reemplaza la nota (null la borra).
+      'nota': (nota == null || nota.isEmpty) ? null : nota,
+    });
+    return Pesaje.fromJson(asJson(data));
+  }
+
+  @override
   Future<void> delete(String id) => api.delete('/api/pesos/$id');
 
   @override

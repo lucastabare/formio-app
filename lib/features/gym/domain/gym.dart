@@ -344,8 +344,32 @@ class Plan {
       );
 }
 
+/// `GET /api/gym/plan-semanal`: lunes a domingo de la semana que contiene la fecha.
+class PlanSemanal {
+  const PlanSemanal({required this.desde, required this.hasta, required this.tienePlan, required this.dias});
+  final DateTime desde;
+  final DateTime hasta;
+  final bool tienePlan;
+
+  /// 7 días, lunes a domingo, con la forma de `rutina-del-dia`.
+  final List<RutinaDelDia> dias;
+
+  factory PlanSemanal.fromJson(Json j) {
+    final dias = asJsonList(j['dias']).map(RutinaDelDia.fromJson).toList()..sort((a, b) => a.fecha.compareTo(b.fecha));
+    return PlanSemanal(
+      desde: asDate(j['desde']) ?? (dias.isEmpty ? dateOnly(DateTime.now()) : dias.first.fecha),
+      hasta: asDate(j['hasta']) ?? (dias.isEmpty ? dateOnly(DateTime.now()) : dias.last.fecha),
+      tienePlan: j['tienePlan'] == null ? dias.isNotEmpty : asBool(j['tienePlan']),
+      dias: dias,
+    );
+  }
+}
+
 abstract interface class GymRepository {
   Future<RutinaDelDia> routineOfDay([DateTime? fecha]);
+
+  /// La semana (lunes a domingo) que contiene [fecha]; por defecto, la actual.
+  Future<PlanSemanal> weekPlan([DateTime? fecha]);
 
   /// null si no hay plan activo (404 PLAN_NO_ENCONTRADO).
   Future<Plan?> plan();

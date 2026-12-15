@@ -9,7 +9,7 @@ import '../../../core/widgets/formio_widgets.dart';
 import '../../meals/domain/meals.dart';
 import '../../meals/presentation/meals_screen.dart';
 import '../domain/coach.dart';
-import '../domain/recipe_parser.dart';
+import '../domain/receta.dart';
 import 'coach_controller.dart';
 
 class CoachScreen extends ConsumerStatefulWidget {
@@ -251,7 +251,6 @@ class _Bubble extends StatelessWidget {
         ),
       );
     }
-    final segments = parseCoachResponse(m.texto, receta: m.receta);
     return Align(
       alignment: Alignment.centerLeft,
       child: ConstrainedBox(
@@ -259,20 +258,18 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final seg in segments)
-              switch (seg) {
-                TextSegment(:final text) => Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: FormioColors.card,
-                      borderRadius: BorderRadius.circular(FormioRadii.lg).copyWith(bottomLeft: const Radius.circular(4)),
-                      border: Border.all(color: FormioColors.border),
-                    ),
-                    child: SimpleMarkdown(text),
-                  ),
-                RecipeSegment(:final receta) => RecipeCard(receta),
-              },
+            if (m.texto.trim().isNotEmpty)
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: FormioColors.card,
+                  borderRadius: BorderRadius.circular(FormioRadii.lg).copyWith(bottomLeft: const Radius.circular(4)),
+                  border: Border.all(color: FormioColors.border),
+                ),
+                child: SimpleMarkdown(m.texto),
+              ),
+            if (m.receta case final receta?) RecipeCard(receta),
           ],
         ),
       ),

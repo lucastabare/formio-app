@@ -141,6 +141,10 @@ enum Medida {
 abstract interface class WeightRepository {
   Future<WeightOverview> overview({DateTime? desde, DateTime? hasta});
   Future<Pesaje> add({required double pesoKg, DateTime? fechaHora, String? nota});
+
+  /// `PUT /api/pesos/{id}`. Sin [fechaHora] conserva la que tenía; [nota] reemplaza
+  /// la anterior (null la borra).
+  Future<Pesaje> update(String id, {required double pesoKg, DateTime? fechaHora, String? nota});
   Future<void> delete(String id);
 
   Future<List<Medicion>> measurements({DateTime? desde, DateTime? hasta});

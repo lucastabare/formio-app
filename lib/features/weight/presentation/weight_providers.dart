@@ -40,11 +40,10 @@ class WeightActions {
     _afterWeight();
   }
 
-  /// La API no tiene PUT de pesajes: editar = borrar y volver a cargar con la
-  /// misma fecha y hora.
+  /// Edita el pesaje en el lugar (`PUT /api/pesos/{id}`): conserva el id y, si
+  /// no se cambió, la fecha y hora.
   Future<void> edit(Pesaje original, double kg, {DateTime? fechaHora, String? nota}) async {
-    await _repo.delete(original.id);
-    await _repo.add(pesoKg: kg, fechaHora: fechaHora ?? original.fechaHora, nota: nota);
+    await _repo.update(original.id, pesoKg: kg, fechaHora: fechaHora, nota: nota);
     _afterWeight();
   }
 
