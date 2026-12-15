@@ -1,0 +1,175 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:formio/core/widgets/numeric_keypad.dart';
+import 'package:formio/features/dashboard/domain/dashboard.dart';
+import 'package:formio/features/dashboard/presentation/dashboard_providers.dart';
+import 'package:formio/features/dashboard/presentation/home_screen.dart';
+import 'package:formio/features/weight/domain/weight.dart';
+import 'package:formio/features/weight/presentation/weight_entry_sheet.dart';
+import 'package:formio/features/weight/presentation/weight_providers.dart';
+import 'package:formio/features/weight/presentation/weight_screen.dart';
+
+import '../../helpers/pump.dart';
+
+class FakeWeightRepository implements WeightRepository {
+  final added = <double>[];
+  final deleted = <String>[];
+  WeightOverview data = WeightOverview(
+    pesos: [Pesaje(id: 'p1', fechaHora: DateTime(2026, 12, 13, 8), pesoKg: 105.2)],
+    diario: [
+      PesoDiario(fecha: DateTime(2026, 12, 12), pesoKg: 105.6, mediaMovil7: 105.8),
+      PesoDiario(fecha: DateTime(2026, 12, 13), pesoKg: 105.2, mediaMovil7: 105.6),
+    ],
+    pesoActualKg: 105.2,
+    pesoObjetivoKg: 85,
+    tendenciaSemanalKg: -0.6,
+    kgBajados: 4.8,
+  );
+
+  @override
+  Future<WeightOverview> overview({DateTime? desde, DateTime? hasta}) async => data;
+  @override
+  Future<Pesaje> add({required double pesoKg, DateTime? fechaHora, String? nota}) async {
+    added.add(pesoKg);
+    return Pesaje(id: 'n', fechaHora: fechaHora ?? DateTime.now(), pesoKg: pesoKg);
+  }
+
+  @override
+  Future<void> delete(String id) async => deleted.add(id);
+  @override
+  Future<List<Medicion>> measurements({DateTime? desde, DateTime? hasta}) async => [];
+  @override
+  Future<Medicion> addMeasurement({DateTime? fecha, required Map<Medida, double> valores, String? nota}) async =>
+      Medicion(id: 'm', fecha: DateTime.now());
+  @override
+  Future<void> deleteMeasurement(String id) async {}
+}
+
+Dashboard sampleDashboard() => Dashboard.fromJson({
+      'hoy': {
+        'fecha': '2026-12-14',
+        'pesoKg': 104.8,
+        'pesoCargadoHoy': true,
+        'kcalConsumidas': 1200,
+        'kcalObjetivo': 2210,
+        'proteinaG': 80,
+        'proteinaObjetivoG': 136,
+        'rutina': {'tipoDia': 'fuerza', 'codigo': 'A', 'nombre': 'Cuerpo completo A', 'completada': false},
+        'racha': {'actual': 4, 'mejor': 6},
+        'notificacionesNoLeidas': 2,
+      },
+      'progreso': {'kgBajados': 5.2, 'kgParaObjetivo': 19.8, 'progresoObjetivoPct': 20.8, 'tendenciaSemanalKg': -0.6},
+      'tendencia30Dias': [
+        {'fecha': '2026-12-07', 'pesoKg': 105.9, 'mediaMovil7': 106.1, 'kcal': 2100},
+        {'fecha': '2026-12-12', 'pesoKg': 105.6, 'mediaMovil7': 105.8, 'kcal': 2300},
+        {'fecha': '2026-12-13', 'pesoKg': 105.2, 'mediaMovil7': 105.6, 'kcal': 1900},
+        {'fecha': '2026-12-14', 'pesoKg': 104.8, 'mediaMovil7': 105.4, 'kcal': 1200},
+      ],
+    });
+
+void main() {
+  group('KeypadValue', () {
+    test('arma decimales con coma y limita dígitos', () {
+      var v = const KeypadValue();
+      for (final k in ['1', '0', '4', ',', '6', '5', '9']) {
+        v = v.press(k);
+      }
+      expect(v.text, '104,65');
+      expect(v.value, 104.65);
+      v = v.press('⌫').press('⌫').press('⌫');
+      expect(v.text, '104');
+      expect(v.press('1').text, '104'); // máximo 3 enteros
+      expect(const KeypadValue().press(',').text, '0,');
+      expect(const KeypadValue('0').press('7').text, '7');
+    });
+
+    test('fromDouble usa coma', () {
+      expect(KeypadValue.fromDouble(104.8).text, '104,8');
+      expect(KeypadValue.fromDouble(null).value, isNull);
+    });
+  });
+
+  group('Dashboard', () {
+    test('diferencias vs ayer y vs semana', () {
+      final d = sampleDashboard();
+      expect(d.deltaVsAyer, closeTo(-0.4, 1e-9));
+      expect(d.deltaVsSemana, closeTo(-1.1, 1e-9));
+      expect(d.rutina.codigo, 'A');
+      expect(d.rachaActual, 4);
+    });
+
+    test('sin peso no hay diferencias', () {
+      final d = Dashboard.fromJson({'hoy': {'fecha': '2026-12-14', 'rutina': {'tipoDia': 'descanso'}}});
+      expect(d.deltaVsAyer, isNull);
+      expect(d.rutina.esDescanso, isTrue);
+    });
+  });
+
+  test('WeightOverview ordena pesos desc y diario asc', () {
+    final o = WeightOverview.fromJson({
+      'pesos': [
+        {'id': 'a', 'fechaHora': '2026-12-10T08:00:00', 'pesoKg': 106},
+        {'id': 'b', 'fechaHora': '2026-12-12T08:00:00', 'pesoKg': 105},
+      ],
+      'diario': [
+        {'fecha': '2026-12-12', 'pesoKg': 105, 'mediaMovil7': 105.5},
+        {'fecha': '2026-12-10', 'pesoKg': 106, 'mediaMovil7': null},
+      ],
+    });
+    expect(o.pesos.first.id, 'b');
+    expect(o.diario.first.fecha, DateTime(2026, 12, 10));
+    expect(o.diario.first.mediaMovil7, isNull);
+  });
+
+  testWidgets('Inicio muestra peso, kcal, rutina con Empezar y racha', (tester) async {
+    await pumpScreen(tester, const HomeScreen(), overrides: [
+      dashboardProvider.overrideWith((ref) async => sampleDashboard()),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('104,8 kg', findRichText: true), findsOneWidget);
+    expect(find.text('1.200'), findsOneWidget);
+    expect(find.text('−0,4'), findsOneWidget); // vs ayer
+    expect(find.text('Cuerpo completo A'), findsOneWidget);
+    expect(find.byKey(const Key('home.startRoutine')), findsOneWidget);
+    expect(find.textContaining('mejor 6'), findsOneWidget);
+    expect(find.byKey(const Key('home.register')), findsOneWidget);
+  });
+
+  testWidgets('pantalla Peso: carga rápida con el teclado guarda el valor', (tester) async {
+    final repo = FakeWeightRepository();
+    await pumpScreen(tester, const WeightScreen(), overrides: [
+      weightRepositoryProvider.overrideWithValue(repo),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Historial'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('weight.quickAdd')));
+    await tester.pumpAndSettle();
+    expect(find.byType(WeightEntrySheet), findsOneWidget);
+
+    for (final k in ['1', '0', '4', ',', '6']) {
+      await tester.tap(find.byKey(Key('keypad.$k')));
+    }
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('weight.save')));
+    await tester.pumpAndSettle();
+
+    expect(repo.added, [104.6]);
+    expect(find.byType(WeightEntrySheet), findsNothing);
+  });
+
+  testWidgets('peso fuera de rango muestra error y no guarda', (tester) async {
+    final repo = FakeWeightRepository();
+    await pumpScreen(tester, const WeightEntrySheet(), overrides: [
+      weightRepositoryProvider.overrideWithValue(repo),
+    ]);
+    await tester.tap(find.byKey(const Key('keypad.2')));
+    await tester.tap(find.byKey(const Key('keypad.5')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('weight.save')));
+    await tester.pump();
+    expect(find.text('El peso debe estar entre 30 y 300 kg.'), findsOneWidget);
+    expect(repo.added, isEmpty);
+  });
+}

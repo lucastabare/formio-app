@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:formio/app.dart';
+import 'package:formio/core/providers.dart';
+import 'package:formio/features/auth/domain/auth_repository.dart';
+import 'package:formio/features/notifications/presentation/notifications_providers.dart';
+
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({this.session = false});
+  bool session;
+  String? lastEmail;
+
+  @override
+  Future<bool> hasSession() async => session;
+
+  @override
+  Future<void> login({required String email, required String password}) async {
+    lastEmail = email;
+    if (password != 'correcta') throw const AuthFailure('Email o contraseña incorrectos.');
+    session = true;
+  }
+
+  @override
+  Future<void> logout() async => session = false;
+}
+
+Widget app(FakeAuthRepository repo) => ProviderScope(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(repo),
+        unreadCountProvider.overrideWith((ref) async => 3),
+      ],
+      child: const FormioApp(),
+    );
+
+void main() {
+  testWidgets('sin sesión muestra el login y valida campos', (tester) async {
+    await tester.pumpWidget(app(FakeAuthRepository()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('login.submit')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('login.submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ingresá tu email'), findsOneWidget);
+    expect(find.text('Ingresá tu contraseña'), findsOneWidget);
+  });
+
+  testWidgets('credenciales inválidas muestran el error', (tester) async {
+    final repo = FakeAuthRepository();
+    await tester.pumpWidget(app(repo));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('login.email')), 'yo@formio.app');
+    await tester.enterText(find.byKey(const Key('login.password')), 'mal');
+    await tester.tap(find.byKey(const Key('login.submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Email o contraseña incorrectos.'), findsOneWidget);
+    expect(repo.lastEmail, 'yo@formio.app');
+  });
+
+  testWidgets('login correcto entra al shell con las 5 secciones y la campanita', (tester) async {
+    await tester.pumpWidget(app(FakeAuthRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('login.email')), 'yo@formio.app');
+    await tester.enterText(find.byKey(const Key('login.password')), 'correcta');
+    await tester.tap(find.byKey(const Key('login.submit')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    for (final label in ['Inicio', 'Peso', 'Comidas', 'Gym', 'Cuenta']) {
+      expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)), findsOneWidget);
+    }
+    expect(find.text('Coach'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget); // badge de no leídas
+  });
+}
