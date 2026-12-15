@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:formio/features/treadmill/domain/treadmill_reminder.dart';
 import 'package:formio/features/account/domain/account.dart';
 import 'package:formio/features/account/presentation/account_providers.dart';
 import 'package:formio/features/account/presentation/account_screen.dart';
+import 'package:formio/features/account/presentation/initial_weight_sheet.dart';
 import 'package:formio/features/account/presentation/profile_edit_screen.dart';
 import 'package:formio/features/gym/domain/gym.dart';
 import 'package:formio/features/gym/presentation/gym_providers.dart';
 import 'package:formio/features/weight/domain/weight.dart';
 import 'package:formio/features/weight/presentation/weight_providers.dart';
 
+import '../../helpers/fake_reminders.dart';
 import '../../helpers/pump.dart';
 
 final perfilJson = {
@@ -41,6 +44,14 @@ final perfilJson = {
 
 class FakeAccountRepository implements AccountRepository {
   Perfil? saved;
+  final initialWeights = <({double? kg, DateTime? fecha})>[];
+
+  @override
+  Future<Perfil> setInitialWeight({double? pesoKg, DateTime? fecha}) async {
+    initialWeights.add((kg: pesoKg, fecha: fecha));
+    return Perfil.fromJson(perfilJson);
+  }
+
   List<AlimentoNoConsumido>? savedFoods;
 
   @override
@@ -84,8 +95,32 @@ void main() {
       'horaGym': '19:00',
       'diaCardio': 'sabado',
       'horaLimitePeso': '10:00',
+      // Daily: sin datos de la API quedan los defaults (09:30, lunes a viernes, con cinta).
+      'horaDaily': '09:30',
+      'diasDaily': ['lunes', 'martes', 'miercoles', 'jueves', 'viernes'],
+      'tieneCinta': true,
     });
     expect(NivelActividad.parse('muyActivo'), NivelActividad.muyActivo);
+  });
+
+  test('daily y peso inicial manual desde PerfilDto', () {
+    final p = Perfil.fromJson({
+      ...perfilJson,
+      'horaDaily': '10:15:00',
+      'diasDaily': ['martes', 'jueves'],
+      'tieneCinta': false,
+      'calculados': {
+        ...(perfilJson['calculados']! as Map<String, dynamic>),
+        'fechaPesoInicial': '2026-10-01',
+        'origenPesoInicial': 'manual',
+      },
+    });
+    expect(p.horaDaily, '10:15');
+    expect(p.diasDaily, [Dia.martes, Dia.jueves]);
+    expect(p.tieneCinta, isFalse);
+    expect(p.calculados.pesoInicialManual, isTrue);
+    expect(p.calculados.fechaPesoInicial, DateTime(2026, 10, 1));
+    expect(p.toUpdateJson()['diasDaily'], ['martes', 'jueves']);
   });
 
   testWidgets('Cuenta: datos, calculados, progreso, logros y alimentos', (tester) async {
@@ -114,17 +149,71 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const Key('profile.edad')), '12');
+    FocusManager.instance.primaryFocus?.unfocus(); // si no, el campo enfocado vuelve a scrollear hacia arriba
+    await tester.pump();
     await tester.scrollUntilVisible(find.byKey(const Key('profile.save')), 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile.save')));
     await tester.pumpAndSettle();
     expect(repo.saved, isNull);
 
     await tester.scrollUntilVisible(find.byKey(const Key('profile.edad')), -300, scrollable: find.byType(Scrollable).first);
     await tester.enterText(find.byKey(const Key('profile.edad')), '39');
+    FocusManager.instance.primaryFocus?.unfocus(); // si no, el campo enfocado vuelve a scrollear hacia arriba
+    await tester.pump();
     await tester.scrollUntilVisible(find.byKey(const Key('profile.save')), 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile.save')));
     await tester.pumpAndSettle();
     expect(repo.saved?.edad, 39);
     expect(repo.saved?.diasGym, [Dia.lunes, Dia.miercoles, Dia.viernes]);
+    expect(repo.saved?.diasDaily, [Dia.lunes, Dia.martes, Dia.miercoles, Dia.jueves, Dia.viernes]);
+  });
+
+  testWidgets('configurar la daily: días y cinta', (tester) async {
+    final repo = FakeAccountRepository();
+    final reminders = FakeTreadmillReminderScheduler();
+    await pumpScreen(tester, ProfileForm(initial: Perfil.fromJson(perfilJson)), reminders: reminders, overrides: [
+      accountRepositoryProvider.overrideWithValue(repo),
+    ]);
+    await tester.pumpAndSettle();
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('profile.daily.viernes')), 300, scrollable: scrollable);
+    await tester.ensureVisible(find.byKey(const Key('profile.daily.viernes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile.daily.viernes')));
+    await tester.pump();
+    await tester.scrollUntilVisible(find.byKey(const Key('profile.save')), 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile.save')));
+    await tester.pumpAndSettle();
+    expect(repo.saved?.diasDaily, [Dia.lunes, Dia.martes, Dia.miercoles, Dia.jueves]);
+    expect(repo.saved?.tieneCinta, isTrue);
+    expect(repo.saved?.toUpdateJson()['horaDaily'], '09:30');
+    // Cambiaron los días: se reprograma el aviso local (09:25, lun–jue) y se pide el permiso de alarmas exactas.
+    await tester.pumpAndSettle();
+    expect(reminders.calls, hasLength(1));
+    expect(reminders.calls.single.avisos.map((a) => a.weekday), [1, 2, 3, 4]);
+    expect(reminders.calls.single.avisos.first, const AvisoCinta(weekday: DateTime.monday, hour: 9, minute: 25));
+    expect(reminders.calls.single.askExact, isTrue);
+  });
+
+  testWidgets('editar el peso inicial', (tester) async {
+    final repo = FakeAccountRepository();
+    final c = Perfil.fromJson(perfilJson).calculados;
+    await pumpScreen(tester, InitialWeightSheet(c), overrides: [accountRepositoryProvider.overrideWithValue(repo)]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('initialWeight.reset')), findsNothing); // hoy sale del primer pesaje
+
+    await tester.enterText(find.byKey(const Key('initialWeight.kg')), '25');
+    await tester.tap(find.byKey(const Key('initialWeight.save')));
+    await tester.pump();
+    expect(find.text('El peso debe estar entre 30 y 300 kg.'), findsOneWidget);
+    expect(repo.initialWeights, isEmpty);
+
+    await tester.enterText(find.byKey(const Key('initialWeight.kg')), '112,5');
+    await tester.tap(find.byKey(const Key('initialWeight.save')));
+    await tester.pumpAndSettle();
+    expect(repo.initialWeights.single.kg, 112.5);
   });
 }

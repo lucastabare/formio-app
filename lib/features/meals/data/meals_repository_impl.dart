@@ -7,6 +7,13 @@ class MealsRepositoryImpl implements MealsRepository {
   final ApiClient api;
 
   @override
+  Future<HistorialCalorias> caloriesHistory({DateTime? desde, DateTime? hasta}) async =>
+      HistorialCalorias.fromJson(asJson(await api.get('/api/comidas/historial', query: {
+        'desde': desde == null ? null : apiDate(desde),
+        'hasta': hasta == null ? null : apiDate(hasta),
+      })));
+
+  @override
   Future<List<Comida>> day(DateTime fecha) async {
     final data = await api.get('/api/comidas', query: {'fecha': apiDate(fecha)});
     final list = asJsonList(data).map(Comida.fromJson).toList();

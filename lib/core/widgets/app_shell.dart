@@ -11,15 +11,13 @@ class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
   final StatefulNavigationShell navigationShell;
 
-  static const _destinations = [
-    NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Inicio'),
-    NavigationDestination(
-        icon: Icon(Icons.monitor_weight_outlined), selectedIcon: Icon(Icons.monitor_weight), label: 'Peso'),
-    NavigationDestination(
-        icon: Icon(Icons.restaurant_outlined), selectedIcon: Icon(Icons.restaurant_rounded), label: 'Comidas'),
-    NavigationDestination(
-        icon: Icon(Icons.fitness_center_outlined), selectedIcon: Icon(Icons.fitness_center_rounded), label: 'Gym'),
-    NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person_rounded), label: 'Cuenta'),
+  /// Ícono y color de cada sección: el tab activo va relleno y con el color de su pilar.
+  static const _tabs = [
+    (icon: FormioIcons.home, color: FormioColors.red, label: 'Inicio'),
+    (icon: FormioIcons.weight, color: FormioColors.weight, label: 'Peso'),
+    (icon: FormioIcons.meals, color: FormioColors.meals, label: 'Comidas'),
+    (icon: FormioIcons.gym, color: FormioColors.training, label: 'Gym'),
+    (icon: FormioIcons.account, color: FormioColors.textPrimary, label: 'Cuenta'),
   ];
 
   @override
@@ -32,7 +30,14 @@ class AppShell extends StatelessWidget {
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: FormioColors.border))),
         child: NavigationBar(
           selectedIndex: navigationShell.currentIndex,
-          destinations: _destinations,
+          destinations: [
+            for (final t in _tabs)
+              NavigationDestination(
+                icon: FormioIcon(t.icon, color: FormioColors.textSecondary),
+                selectedIcon: FormioIcon(t.icon, filled: true, color: t.color),
+                label: t.label,
+              ),
+          ],
           onDestinationSelected: (i) => navigationShell.goBranch(i, initialLocation: i == navigationShell.currentIndex),
         ),
       ),
@@ -52,7 +57,7 @@ class CoachFab extends StatelessWidget {
         borderRadius: BorderRadius.circular(FormioRadii.xl),
         side: const BorderSide(color: FormioColors.redDeep),
       ),
-      icon: const Icon(Icons.auto_awesome, color: FormioColors.redHighlight),
+      icon: const FormioIcon(FormioIcons.coach, filled: true, color: FormioColors.redHighlight),
       label: const Text('Coach', style: TextStyle(fontFamily: FormioFonts.display, fontWeight: FontWeight.w600)),
     );
   }

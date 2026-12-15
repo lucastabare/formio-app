@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/session_controller.dart';
 import 'features/dashboard/presentation/dashboard_providers.dart';
 import 'features/notifications/presentation/notifications_providers.dart';
+import 'features/treadmill/presentation/treadmill_providers.dart';
 
 class FormioApp extends ConsumerStatefulWidget {
   const FormioApp({super.key});
@@ -27,7 +28,17 @@ class _FormioAppState extends ConsumerState<FormioApp> {
       if (ref.read(sessionControllerProvider) != SessionStatus.authenticated) return;
       ref.invalidate(unreadCountProvider);
       ref.invalidate(dashboardProvider);
+      // Por si dio o sacó el permiso de alarmas exactas mientras tanto.
+      ref.read(treadmillRemindersProvider).syncCurrentProfile();
     });
+    // Aviso local de la cinta: programarlo con la sesión abierta, borrarlo al salir.
+    ref.listenManual(sessionControllerProvider, (prev, next) {
+      if (next == SessionStatus.authenticated) {
+        ref.read(treadmillRemindersProvider).syncCurrentProfile();
+      } else if (next == SessionStatus.unauthenticated && prev == SessionStatus.authenticated) {
+        ref.read(treadmillRemindersProvider).clear();
+      }
+    }, fireImmediately: true);
   }
 
   @override

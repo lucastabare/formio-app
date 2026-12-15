@@ -30,6 +30,33 @@ final dayMealsProvider =
 final daySummaryProvider =
     FutureProvider.family<ResumenDia, DateTime>((ref, fecha) => ref.watch(mealsRepositoryProvider).summary(fecha));
 
+/// Filtro del historial de calorías.
+enum CaloriesRange {
+  d7('7D', 7),
+  d30('30D', 30);
+
+  const CaloriesRange(this.label, this.days);
+  final String label;
+  final int days;
+}
+
+class CaloriesRangeNotifier extends Notifier<CaloriesRange> {
+  @override
+  CaloriesRange build() => CaloriesRange.d7;
+  void set(CaloriesRange r) => state = r;
+}
+
+final caloriesRangeProvider = NotifierProvider<CaloriesRangeNotifier, CaloriesRange>(CaloriesRangeNotifier.new);
+
+/// `GET /api/comidas/historial` de los últimos 7 o 30 días (hoy incluido).
+final caloriesHistoryProvider = FutureProvider<HistorialCalorias>((ref) {
+  final range = ref.watch(caloriesRangeProvider);
+  final hoy = dateOnly(DateTime.now());
+  return ref
+      .watch(mealsRepositoryProvider)
+      .caloriesHistory(desde: hoy.subtract(Duration(days: range.days - 1)), hasta: hoy);
+});
+
 final foodSearchProvider = FutureProvider.autoDispose.family<List<Alimento>, String>((ref, q) async {
   if (q.trim().length < 2) return const [];
   // Debounce: si el texto cambia antes de 300 ms, este provider se descarta.

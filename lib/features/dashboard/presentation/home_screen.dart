@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -11,6 +12,7 @@ import '../../weight/presentation/measurements_tab.dart';
 import '../../weight/presentation/weight_entry_sheet.dart';
 import '../domain/dashboard.dart';
 import 'dashboard_providers.dart';
+import '../../treadmill/domain/treadmill.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -45,7 +47,7 @@ class _HomeContent extends StatelessWidget {
         const SizedBox(height: FormioSpace.md),
         MetallicButton(
           key: const Key('home.register'),
-          icon: Icons.add,
+          icon: Symbols.add_rounded,
           label: 'Registrar',
           onPressed: () => showRegisterSheet(context, lastKg: d.pesoKg),
         ),
@@ -59,6 +61,10 @@ class _HomeContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: FormioSpace.md),
+        if (d.cinta case final c? when c.tieneCinta) ...[
+          TreadmillDailyCard(c),
+          const SizedBox(height: FormioSpace.md),
+        ],
         _RoutineCard(d),
         const SizedBox(height: FormioSpace.md),
         _StreakAndProgress(d),
@@ -180,6 +186,98 @@ class _KcalCard extends StatelessWidget {
   }
 }
 
+/// "Cinta en la daily": objetivo de hoy y "Empezar".
+class TreadmillDailyCard extends StatelessWidget {
+  const TreadmillDailyCard(this.c, {super.key});
+  final CintaDashboard c;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = c.objetivo;
+    final hecho = o == null ? 0.0 : (c.minutosHechos / o.minutos).clamp(0.0, 1.0);
+    return FormioCard(
+      key: const Key('home.treadmill'),
+      accent: FormioColors.treadmill,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const FormioIcon(FormioIcons.treadmill, filled: true, color: FormioColors.treadmill, size: 20),
+              const SizedBox(width: FormioSpace.sm),
+              Expanded(child: Text('Cinta en la daily', style: Theme.of(context).textTheme.titleMedium)),
+              Text(
+                c.esDiaDaily ? (c.horaDaily ?? '') : 'hoy sin daily',
+                style: FormioText.mono(size: 12, color: FormioColors.textSecondary),
+              ),
+            ],
+          ),
+          const SizedBox(height: FormioSpace.md),
+          if (o != null)
+            Row(
+              children: [
+                Expanded(child: _Goal(label: 'Minutos', value: '${o.minutos}', unit: 'min')),
+                Expanded(
+                  child: _Goal(
+                    label: 'Velocidad',
+                    value: o.velocidadMinKmh == o.velocidadMaxKmh
+                        ? Fmt.dec(o.velocidadMinKmh)
+                        : '${Fmt.dec(o.velocidadMinKmh)}–${Fmt.dec(o.velocidadMaxKmh)}',
+                    unit: 'km/h',
+                  ),
+                ),
+                Expanded(
+                  child: _Goal(
+                    label: 'Inclinación',
+                    value: o.inclinacionMinPct == o.inclinacionMaxPct
+                        ? Fmt.dec(o.inclinacionMinPct)
+                        : '${Fmt.dec(o.inclinacionMinPct)}–${Fmt.dec(o.inclinacionMaxPct)}',
+                    unit: '%',
+                  ),
+                ),
+              ],
+            ),
+          if (c.minutosHechos > 0) ...[
+            const SizedBox(height: FormioSpace.md),
+            GradientProgressBar(value: hecho, height: 6),
+            const SizedBox(height: 4),
+            Text(
+              c.cumplido
+                  ? '¡Hecho! ${Fmt.integer(c.minutosHechos)} min · ${Fmt.integer(c.kcal)} kcal'
+                  : '${Fmt.integer(c.minutosHechos)} de ${o?.minutos ?? '—'} min',
+              style: FormioText.mono(size: 12, color: c.cumplido ? FormioColors.success : FormioColors.textSecondary),
+            ),
+          ],
+          const SizedBox(height: FormioSpace.md),
+          MetallicButton(
+            key: const Key('home.treadmillStart'),
+            icon: Symbols.play_arrow_rounded,
+            label: c.cumplido ? 'Caminar otra vez' : 'Empezar',
+            onPressed: () => context.push(Routes.treadmillSession),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Goal extends StatelessWidget {
+  const _Goal({required this.label, required this.value, required this.unit});
+  final String label;
+  final String value;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 12)),
+          const SizedBox(height: 2),
+          FittedBox(child: MonoValue(value, unit: unit, size: 18)),
+        ],
+      );
+}
+
 class _RoutineCard extends StatelessWidget {
   const _RoutineCard(this.d);
   final Dashboard d;
@@ -207,7 +305,7 @@ class _RoutineCard extends StatelessWidget {
                 ? Text(r.codigo!.length > 2 ? r.codigo!.substring(0, 1) : r.codigo!,
                     style: const TextStyle(
                         fontFamily: FormioFonts.display, fontWeight: FontWeight.w700, color: FormioColors.training))
-                : Icon(r.esDescanso ? Icons.self_improvement : Pillar.training.icon, color: Pillar.training.color),
+                : Icon(r.esDescanso ? Symbols.self_improvement_rounded : Pillar.training.icon, color: Pillar.training.color),
           ),
           const SizedBox(width: FormioSpace.md),
           Expanded(
@@ -221,7 +319,7 @@ class _RoutineCard extends StatelessWidget {
           ),
           if (r.completada)
             const Row(children: [
-              Icon(Icons.check_circle, color: FormioColors.success, size: 20),
+              Icon(Symbols.check_circle_rounded, fill: 1, color: FormioColors.success, size: 20),
               SizedBox(width: 4),
               Text('Hecha', style: TextStyle(color: FormioColors.success)),
             ])
@@ -250,7 +348,7 @@ class _StreakAndProgress extends StatelessWidget {
           child: FormioCard(
             child: Row(
               children: [
-                const Icon(Icons.local_fire_department_rounded, color: FormioColors.training, size: 28),
+                const Icon(Symbols.local_fire_department_rounded, color: FormioColors.training, size: 28),
                 const SizedBox(width: FormioSpace.sm),
                 Expanded(
                   child: Column(
@@ -330,7 +428,7 @@ Future<void> showRegisterSheet(BuildContext context, {double? lastKg}) {
               option(Pillar.weight, 'Peso', 'Carga rápida', () => showWeightEntrySheet(context, lastKg: lastKg)),
               option(Pillar.meals, 'Comida', 'Del catálogo o con texto libre', () => context.push(Routes.mealsAdd)),
               option(Pillar.weight, 'Medición', 'Cintura, cuello, cadera…', () => showMeasurementSheet(context),
-                  icon: Icons.straighten),
+                  icon: Symbols.straighten_rounded),
               option(Pillar.training, 'Entrenamiento', 'Rutina de hoy', () => context.push(Routes.gymSession)),
             ],
           ),

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="a-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EF4444"/>
+      <stop offset="0.55" stop-color="#B91C1C"/>
+      <stop offset="1" stop-color="#7F1D1D"/>
+    </linearGradient>
+    <linearGradient id="a-shine0" gradientUnits="userSpaceOnUse" x1="0" y1="270.20" x2="0" y2="406.60"><stop offset="0" stop-color="#F87171" stop-opacity="0.9"/><stop offset="0.500" stop-color="#F87171" stop-opacity="0.25"/><stop offset="1.000" stop-color="#F87171" stop-opacity="0"/></linearGradient>
+    <linearGradient id="a-shine1" gradientUnits="userSpaceOnUse" x1="0" y1="468.60" x2="0" y2="753.80"><stop offset="0" stop-color="#F87171" stop-opacity="0.9"/><stop offset="0.239" stop-color="#F87171" stop-opacity="0.25"/><stop offset="0.478" stop-color="#F87171" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="#121215"/>
+  <rect x="1.5" y="1.5" width="1021" height="1021" rx="222.5" fill="none" stroke="#27272A" stroke-width="3"/>
+  <path d="M366.18 270.20 L812.58 270.20 L719.33 406.60 L322.53 406.60 Z" fill="url(#a-metal)"/>
+    <path d="M366.18 270.20 L812.58 270.20 L719.33 406.60 L322.53 406.60 Z" fill="url(#a-shine0)"/>
+    <path d="M302.69 468.60 L649.89 468.60 L560.61 592.60 L399.41 592.60 L347.82 753.80 L211.42 753.80 Z" fill="url(#a-metal)"/>
+    <path d="M302.69 468.60 L649.89 468.60 L560.61 592.60 L399.41 592.60 L347.82 753.80 L211.42 753.80 Z" fill="url(#a-shine1)"/>
+</svg>

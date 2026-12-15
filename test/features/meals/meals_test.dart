@@ -12,6 +12,45 @@ class FakeMealsRepository implements MealsRepository {
   final created = <({TipoComida tipo, List<ItemDraft> items})>[];
   final requestedDays = <DateTime>[];
   String estimateOrigen = 'ia';
+  final historyRequests = <({DateTime? desde, DateTime? hasta})>[];
+
+  @override
+  Future<HistorialCalorias> caloriesHistory({DateTime? desde, DateTime? hasta}) async {
+    historyRequests.add((desde: desde, hasta: hasta));
+    final hoy = dateOnly(DateTime.now());
+    return HistorialCalorias.fromJson({
+      'desde': apiDate(desde ?? hoy),
+      'hasta': apiDate(hasta ?? hoy),
+      'dias': [
+        _dia(hoy.subtract(const Duration(days: 2)), comidas: 3, kcal: 2400, quemadas: 0, balance: 190),
+        _dia(hoy.subtract(const Duration(days: 1)), comidas: 4, kcal: 2100, quemadas: 120, balance: -230),
+        _dia(hoy, comidas: 0, kcal: 0, quemadas: 95, balance: null),
+      ],
+      'promedio': {
+        'kcalConsumidas': 2250.0,
+        'kcalObjetivo': 2210.0,
+        'kcalQuemadas': 60.0,
+        'kcalNetas': 2190.0,
+        'balanceKcal': -20.0,
+      },
+      'diasConRegistro': 2,
+      'diasTotales': 3,
+    });
+  }
+
+  static Map<String, dynamic> _dia(DateTime f,
+          {required int comidas, required double kcal, required double quemadas, required double? balance}) =>
+      {
+        'fecha': apiDate(f),
+        'cantidadComidas': comidas,
+        'kcalConsumidas': kcal,
+        'kcalObjetivo': 2210,
+        'kcalQuemadas': {'cinta': quemadas, 'gym': 0, 'total': quemadas},
+        'kcalNetas': kcal - quemadas,
+        'balanceKcal': balance,
+        'proteinaG': 100,
+        'proteinaObjetivoG': 136,
+      };
 
   @override
   Future<List<Comida>> day(DateTime fecha) async {
@@ -180,5 +219,32 @@ void main() {
     await tester.tap(find.byKey(const Key('meal.estimate')));
     await tester.pumpAndSettle();
     expect(find.textContaining('estimado con el catálogo'), findsOneWidget);
+  });
+
+  test('HistorialCalorias: días dentro del objetivo solo entre los que tienen comidas', () async {
+    final h = await FakeMealsRepository().caloriesHistory();
+    expect(h.dias, hasLength(3));
+    expect(h.dias.last.conRegistro, isFalse);
+    expect(h.dias.last.kcalQuemadas, 95);
+    expect(h.diasDentroDelObjetivo, 1);
+    expect(h.diasConRegistro, 2);
+    expect(h.promedioKcalConsumidas, 2250);
+  });
+
+  testWidgets('Comidas › Historial: barras, promedio y días en objetivo; filtro 7D/30D', (tester) async {
+    final repo = FakeMealsRepository();
+    await pumpScreen(tester, const MealsScreen(initialTab: 1), overrides: [mealsRepositoryProvider.overrideWithValue(repo)]);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('calories.chart')), findsOneWidget);
+    expect(find.text('2.250 kcal/día', findRichText: true), findsOneWidget);
+    expect(find.text('1 de 2', findRichText: true), findsOneWidget);
+    expect(find.text('en 2 días con registro'), findsOneWidget);
+    final hoy = dateOnly(DateTime.now());
+    expect(repo.historyRequests.last, (desde: hoy.subtract(const Duration(days: 6)), hasta: hoy));
+
+    await tester.tap(find.text('30D'));
+    await tester.pumpAndSettle();
+    expect(repo.historyRequests.last.desde, hoy.subtract(const Duration(days: 29)));
   });
 }

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="1152" viewBox="0 0 1152 1152">
+  <defs><linearGradient id="t-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EF4444"/>
+      <stop offset="0.55" stop-color="#B91C1C"/>
+      <stop offset="1" stop-color="#7F1D1D"/>
+    </linearGradient>
+    <linearGradient id="t-shine0" gradientUnits="userSpaceOnUse" x1="0" y1="396.60" x2="0" y2="497.80"><stop offset="0" stop-color="#F87171" stop-opacity="0.9"/><stop offset="0.500" stop-color="#F87171" stop-opacity="0.25"/><stop offset="1.000" stop-color="#F87171" stop-opacity="0"/></linearGradient>
+    <linearGradient id="t-shine1" gradientUnits="userSpaceOnUse" x1="0" y1="543.80" x2="0" y2="755.40"><stop offset="0" stop-color="#F87171" stop-opacity="0.9"/><stop offset="0.239" stop-color="#F87171" stop-opacity="0.25"/><stop offset="0.478" stop-color="#F87171" stop-opacity="0"/></linearGradient>
+    <filter id="t-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="34"/>
+    </filter>
+  </defs>
+  <path d="M467.81 396.60 L799.01 396.60 L729.82 497.80 L435.42 497.80 Z M420.70 543.80 L678.30 543.80 L612.06 635.80 L492.46 635.80 L454.19 755.40 L352.99 755.40 Z" fill="#EF4444" opacity="0.5" filter="url(#t-glow)"/>
+  <path d="M467.81 396.60 L799.01 396.60 L729.82 497.80 L435.42 497.80 Z" fill="url(#t-metal)"/>
+    <path d="M467.81 396.60 L799.01 396.60 L729.82 497.80 L435.42 497.80 Z" fill="url(#t-shine0)"/>
+    <path d="M420.70 543.80 L678.30 543.80 L612.06 635.80 L492.46 635.80 L454.19 755.40 L352.99 755.40 Z" fill="url(#t-metal)"/>
+    <path d="M420.70 543.80 L678.30 543.80 L612.06 635.80 L492.46 635.80 L454.19 755.40 L352.99 755.40 Z" fill="url(#t-shine1)"/>
+</svg>

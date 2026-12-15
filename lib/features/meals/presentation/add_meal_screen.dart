@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -146,7 +147,7 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen> {
                     onSelected: (_) => setState(() => _tipo = t),
                   ),
                 ActionChip(
-                  avatar: const Icon(Icons.schedule, size: 16),
+                  avatar: const Icon(Symbols.schedule_rounded, size: 16),
                   label: Text(_hora.format(context)),
                   onPressed: () async {
                     final t = await showTimePicker(context: context, initialTime: _hora);
@@ -160,8 +161,8 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen> {
           SegmentedButton<_Source>(
             showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: _Source.catalogo, icon: Icon(Icons.search, size: 18), label: Text('Catálogo')),
-              ButtonSegment(value: _Source.texto, icon: Icon(Icons.auto_awesome, size: 18), label: Text('Texto libre')),
+              ButtonSegment(value: _Source.catalogo, icon: Icon(Symbols.search_rounded, size: 18), label: Text('Catálogo')),
+              ButtonSegment(value: _Source.texto, icon: Icon(Symbols.auto_awesome_rounded, size: 18), label: Text('Texto libre')),
             ],
             selected: {_source},
             onSelectionChanged: (s) => setState(() => _source = s.first),
@@ -172,7 +173,7 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen> {
             'Para guardar',
             trailing: TextButton.icon(
               onPressed: () => _editItem(null),
-              icon: const Icon(Icons.add, size: 18),
+              icon: const Icon(Symbols.add_rounded, size: 18),
               label: const Text('Manual'),
             ),
           ),
@@ -202,7 +203,7 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen> {
                         children: [
                           Text('${Fmt.integer(_items[i].kcal)} kcal', style: FormioText.mono(size: 13)),
                           IconButton(
-                            icon: const Icon(Icons.close, size: 18, color: FormioColors.textDisabled),
+                            icon: const Icon(Symbols.close_rounded, size: 18, color: FormioColors.textDisabled),
                             onPressed: () => setState(() => _items.removeAt(i)),
                           ),
                         ],
@@ -258,7 +259,7 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen> {
         TextField(
           key: const Key('meal.search'),
           controller: _search,
-          decoration: const InputDecoration(hintText: 'Buscar alimento (ej. huevo, arroz)', prefixIcon: Icon(Icons.search)),
+          decoration: const InputDecoration(hintText: 'Buscar alimento (ej. huevo, arroz)', prefixIcon: Icon(Symbols.search_rounded)),
           onChanged: (v) => setState(() => _query = v),
         ),
         const SizedBox(height: FormioSpace.sm),
@@ -289,7 +290,7 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen> {
                             '${a.gramosPorUnidad != null ? ' · ${a.nombreUnidad ?? 'unidad'} ${Fmt.integer(a.gramosPorUnidad)} g' : ''}',
                             style: FormioText.mono(size: 11, color: FormioColors.textSecondary),
                           ),
-                          trailing: const Icon(Icons.add_circle_outline, color: FormioColors.meals),
+                          trailing: const Icon(Symbols.add_circle_rounded, color: FormioColors.meals),
                           onTap: () {
                             setState(() => _items.add(a.toDraft()));
                             _snack('${a.nombre} agregado');
@@ -320,7 +321,7 @@ class _AddMealScreenState extends ConsumerState<AddMealScreen> {
           onPressed: _estimating ? null : _estimate,
           icon: _estimating
               ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.auto_awesome, color: FormioColors.meals),
+              : const Icon(Symbols.auto_awesome_rounded, color: FormioColors.meals),
           label: Text(_estimating ? 'Estimando…' : 'Estimar'),
         ),
         if (_estimateInfo != null)

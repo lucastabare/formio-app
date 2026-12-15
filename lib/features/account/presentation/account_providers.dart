@@ -1,8 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/invalidation.dart';
 import '../../../core/providers.dart';
 import '../data/account_repository_impl.dart';
+import '../../treadmill/domain/treadmill_reminder.dart';
+import '../../treadmill/presentation/treadmill_providers.dart';
 import '../domain/account.dart';
 
 final accountRepositoryProvider =
@@ -29,7 +34,22 @@ class AccountActions {
   final Ref ref;
 
   Future<Perfil> saveProfile(Perfil p) async {
+    final before = ref.read(profileProvider).value;
     final saved = await ref.read(accountRepositoryProvider).updateProfile(p);
+    Invalidate.profile(ref);
+    // Cambió el horario, los días o la cinta de la daily: reprogramar el aviso
+    // local. Sin esperar: pedir el permiso de alarmas exactas abre un ajuste
+    // del sistema y no debe trabar el botón "Guardar".
+    final avisos = avisosCintaDePerfil(saved);
+    if (before == null || !listEquals(avisosCintaDePerfil(before), avisos)) {
+      unawaited(ref.read(treadmillRemindersProvider).sync(saved, askExact: avisos.isNotEmpty));
+    }
+    return saved;
+  }
+
+  /// [pesoKg] null = volver a tomar el primer pesaje.
+  Future<Perfil> setInitialWeight({double? pesoKg, DateTime? fecha}) async {
+    final saved = await ref.read(accountRepositoryProvider).setInitialWeight(pesoKg: pesoKg, fecha: fecha);
     Invalidate.profile(ref);
     return saved;
   }

@@ -5,6 +5,7 @@ import '../features/dashboard/presentation/dashboard_providers.dart';
 import '../features/gym/presentation/gym_providers.dart';
 import '../features/meals/presentation/meals_providers.dart';
 import '../features/notifications/presentation/notifications_providers.dart';
+import '../features/treadmill/presentation/treadmill_providers.dart';
 import '../features/weight/presentation/weight_providers.dart';
 import 'utils/json.dart';
 
@@ -14,6 +15,7 @@ abstract final class Invalidate {
   /// Peso cargado/borrado: recalcula perfil, logros y notificaciones.
   static void weight(Ref ref) {
     ref.invalidate(weightOverviewProvider);
+    ref.invalidate(weightProgressProvider);
     ref.invalidate(dashboardProvider);
     ref.invalidate(unreadCountProvider);
     ref.invalidate(profileProvider);
@@ -32,8 +34,20 @@ abstract final class Invalidate {
     ref.invalidate(dashboardProvider);
     ref.invalidate(daySummaryProvider);
     ref.invalidate(weightOverviewProvider);
+    ref.invalidate(weightProgressProvider);
     ref.invalidate(todayRoutineProvider);
     ref.invalidate(weekPlanProvider);
+    // La daily (horario, días, si hay cinta) vive en el perfil.
+    ref.invalidate(treadmillTodayProvider);
+  }
+
+  /// Sesión de cinta guardada: kcal quemadas del día, racha de actividad y recordatorios.
+  static void treadmill(Ref ref) {
+    ref.invalidate(treadmillTodayProvider);
+    ref.invalidate(treadmillHistoryProvider);
+    ref.invalidate(dashboardProvider);
+    ref.invalidate(caloriesHistoryProvider);
+    ref.invalidate(unreadCountProvider);
   }
 
   /// Comidas del día [fecha] cambiaron: resumen, lista e inicio.
@@ -42,6 +56,7 @@ abstract final class Invalidate {
     ref.invalidate(dayMealsProvider(d));
     ref.invalidate(daySummaryProvider(d));
     ref.invalidate(dashboardProvider);
+    ref.invalidate(caloriesHistoryProvider);
   }
 
   /// Sesión iniciada/finalizada o plan regenerado.
@@ -52,5 +67,6 @@ abstract final class Invalidate {
     ref.invalidate(sessionsHistoryProvider);
     ref.invalidate(dashboardProvider);
     ref.invalidate(unreadCountProvider);
+    ref.invalidate(caloriesHistoryProvider); // kcal quemadas en gym
   }
 }

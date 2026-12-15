@@ -16,6 +16,15 @@ class WeightRepositoryImpl implements WeightRepository {
   }
 
   @override
+  Future<ProgresoPeso> progress({DateTime? desde, DateTime? hasta}) async {
+    final data = await api.get('/api/pesos/progreso', query: {
+      'desde': desde == null ? null : apiDate(desde),
+      'hasta': hasta == null ? null : apiDate(hasta),
+    });
+    return ProgresoPeso.fromJson(asJson(data));
+  }
+
+  @override
   Future<Pesaje> add({required double pesoKg, DateTime? fechaHora, String? nota}) async {
     final data = await api.post('/api/pesos', body: {
       'pesoKg': pesoKg,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -9,6 +10,7 @@ import '../../../core/widgets/formio_widgets.dart';
 import '../domain/weight.dart';
 import 'measurements_tab.dart';
 import 'weight_entry_sheet.dart';
+import 'weight_progress_card.dart';
 import 'weight_providers.dart';
 
 class WeightScreen extends StatelessWidget {
@@ -37,7 +39,10 @@ class WeightTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(weightOverviewProvider);
     return RefreshIndicator(
-      onRefresh: () => ref.refresh(weightOverviewProvider.future),
+      onRefresh: () {
+        ref.invalidate(weightProgressProvider);
+        return ref.refresh(weightOverviewProvider.future);
+      },
       child: state.when(
         loading: () => const AsyncStateView.loading(),
         error: (e, _) => ListView(children: [
@@ -63,10 +68,17 @@ class _WeightContent extends ConsumerWidget {
         last.fechaHora.month == today.month &&
         last.fechaHora.day == today.day;
     final range = ref.watch(weightRangeProvider);
+    final progress = ref.watch(weightProgressProvider);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(FormioSpace.lg, FormioSpace.lg, FormioSpace.lg, 96),
       children: [
+        progress.when(
+          loading: () => const SizedBox(height: 180, child: AsyncStateView.loading()),
+          error: (e, _) => AsyncStateView.error(message: '$e', onRetry: () => ref.invalidate(weightProgressProvider)),
+          data: WeightProgressCard.new,
+        ),
+        const SizedBox(height: FormioSpace.md),
         // Carga rápida
         FormioCard(
           accent: Pillar.weight.color,
@@ -87,25 +99,20 @@ class _WeightContent extends ConsumerWidget {
               MetallicButton(
                 key: const Key('weight.quickAdd'),
                 expand: false,
-                icon: Icons.add,
+                icon: Symbols.add_rounded,
                 label: 'Cargar',
                 onPressed: () => showWeightEntrySheet(context, lastKg: last?.pesoKg),
               ),
             ],
           ),
         ),
-        const SizedBox(height: FormioSpace.md),
-        _StatsGrid(o),
         SectionTitle(
           'Evolución',
-          trailing: SegmentedButton<int>(
+          trailing: SegmentedButton<WeightRange>(
+            key: const Key('weight.range'),
             showSelectedIcon: false,
             style: const ButtonStyle(visualDensity: VisualDensity.compact),
-            segments: const [
-              ButtonSegment(value: 30, label: Text('30d')),
-              ButtonSegment(value: 90, label: Text('90d')),
-              ButtonSegment(value: 365, label: Text('1a')),
-            ],
+            segments: [for (final r in WeightRange.values) ButtonSegment(value: r, label: Text(r.label))],
             selected: {range},
             onSelectionChanged: (s) => ref.read(weightRangeProvider.notifier).set(s.first),
           ),
@@ -114,11 +121,18 @@ class _WeightContent extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(FormioSpace.sm, FormioSpace.lg, FormioSpace.lg, FormioSpace.sm),
           child: Column(
             children: [
-              WeightChart(
-                daily: [for (final d in o.diario) DayValue(d.fecha, d.pesoKg)],
-                movingAverage: [for (final d in o.diario) DayValue(d.fecha, d.mediaMovil7)],
-                goalKg: o.pesoObjetivoKg,
-              ),
+              switch (progress) {
+                AsyncData(value: final p) => WeightChart(
+                    key: const Key('weight.chart'),
+                    daily: [for (final d in p.serie) DayValue(d.fecha, d.pesoKg)],
+                    movingAverage: [for (final d in p.serie) DayValue(d.fecha, d.mediaMovil7)],
+                    goalKg: p.pesoObjetivoKg,
+                    initialKg: p.pesoInicialKg,
+                    initialDate: p.fechaPesoInicial,
+                  ),
+                AsyncError() => const SizedBox(height: 220),
+                _ => const SizedBox(height: 220, child: AsyncStateView.loading()),
+              },
               const SizedBox(height: FormioSpace.sm),
               const _Legend(),
             ],
@@ -126,7 +140,7 @@ class _WeightContent extends ConsumerWidget {
         ),
         const SectionTitle('Historial'),
         if (o.pesos.isEmpty)
-          const AsyncStateView.empty(message: 'Sin pesajes en este rango.', icon: Icons.monitor_weight_outlined)
+          const AsyncStateView.empty(message: 'Sin pesajes en este rango.', icon: Symbols.monitor_weight_rounded)
         else
           FormioCard(
             padding: EdgeInsets.zero,
@@ -143,67 +157,6 @@ class _WeightContent extends ConsumerWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _StatsGrid extends StatelessWidget {
-  const _StatsGrid(this.o);
-  final WeightOverview o;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = o.tendenciaSemanalKg;
-    return Row(
-      children: [
-        Expanded(
-          child: _Stat(
-            label: 'Tendencia',
-            value: Fmt.delta(t),
-            unit: 'kg/sem',
-            color: t == null ? null : (t <= 0 ? FormioColors.success : FormioColors.redHighlight),
-          ),
-        ),
-        const SizedBox(width: FormioSpace.sm),
-        Expanded(child: _Stat(label: 'Bajados', value: Fmt.kg(o.kgBajados), unit: 'kg')),
-        const SizedBox(width: FormioSpace.sm),
-        Expanded(
-          child: _Stat(
-            label: 'Objetivo',
-            value: Fmt.kg(o.pesoObjetivoKg),
-            unit: 'kg',
-            footer: o.fechaEstimadaObjetivo == null ? null : '≈ ${Fmt.dateShort(o.fechaEstimadaObjetivo!)}',
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value, this.unit, this.color, this.footer});
-  final String label;
-  final String value;
-  final String? unit;
-  final Color? color;
-  final String? footer;
-
-  @override
-  Widget build(BuildContext context) {
-    return FormioCard(
-      padding: const EdgeInsets.all(FormioSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 12)),
-          const SizedBox(height: 4),
-          FittedBox(child: MonoValue(value, unit: unit, size: 20, color: color)),
-          if (footer != null) ...[
-            const SizedBox(height: 2),
-            Text(footer!, style: FormioText.mono(size: 10, color: FormioColors.textDisabled)),
-          ],
-        ],
-      ),
     );
   }
 }
@@ -228,6 +181,7 @@ class _Legend extends StatelessWidget {
       children: [
         item(FormioColors.weight, 'Peso diario', dot: true),
         item(FormioColors.weight, 'Media 7 días'),
+        item(FormioColors.textDisabled, 'Inicial', dashed: true),
         item(FormioColors.redHighlight, 'Objetivo', dashed: true),
       ],
     );
@@ -285,7 +239,7 @@ class _WeightRow extends ConsumerWidget {
           ),
           IconButton(
             tooltip: 'Borrar',
-            icon: const Icon(Icons.delete_outline, size: 20, color: FormioColors.textDisabled),
+            icon: const Icon(Symbols.delete_rounded, size: 20, color: FormioColors.textDisabled),
             onPressed: () => _delete(context, ref),
           ),
         ],

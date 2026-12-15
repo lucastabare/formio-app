@@ -14,10 +14,17 @@ import 'package:formio/features/notifications/domain/notificacion.dart';
 import 'package:formio/features/notifications/domain/reminders.dart';
 import 'package:formio/features/notifications/presentation/notifications_providers.dart';
 import 'package:formio/features/notifications/presentation/notifications_screen.dart';
+import 'package:formio/features/account/domain/account.dart';
+import 'package:formio/features/account/presentation/account_providers.dart';
+import 'package:formio/features/treadmill/presentation/treadmill_providers.dart';
+
+import '../../helpers/fake_reminders.dart';
 
 import '../auth/login_flow_test.dart' show FakeAuthRepository;
 
 class _Adapter implements HttpClientAdapter {
+  _Adapter({this.extra = const []});
+  final List<Map<String, Object?>> extra;
   final posts = <String>[];
   bool failEntregado = false;
 
@@ -29,6 +36,7 @@ class _Adapter implements HttpClientAdapter {
       data = [
         {'id': 'r-peso', 'tipo': 'peso', 'titulo': 'Peso', 'mensaje': 'No cargaste el peso de hoy', 'fechaHoraProgramada': '2026-12-14T10:00:00'},
         {'id': 'r-gym', 'tipo': 'gym', 'titulo': 'Gym', 'mensaje': 'Hoy tocaba gym'},
+        ...extra,
       ];
     } else if (o.method == 'POST' && o.path.contains('/entregado')) {
       posts.add(o.path);
@@ -93,6 +101,24 @@ void main() {
     expect(notifier.shown, hasLength(2));
   });
 
+  test('el aviso "cinta" no sale por polling (lo programa la app); "cintaSeguimiento" sí', () async {
+    final adapter = _Adapter(extra: [
+      {'id': 'r-cinta', 'tipo': 'cinta', 'titulo': 'Cinta', 'mensaje': 'En 5 minutos arranca la daily'},
+      {'id': 'r-seg', 'tipo': 'cintaSeguimiento', 'titulo': 'Cinta', 'mensaje': '¿Caminaste en la daily?'},
+    ]);
+    final api = ApiClient(Dio(BaseOptions(baseUrl: 'http://x'))..httpClientAdapter = adapter);
+    final notifier = _Notifier();
+    final sync = ReminderSync(api: api, notifier: notifier, shown: _Store());
+
+    expect(await sync.run(), 3);
+    expect(notifier.shown.map((n) => n.title), ['Peso', 'Gym', 'Cinta']);
+    expect(notifier.shown.last.body, '¿Caminaste en la daily?');
+    expect(notifier.shown.last.payload, Routes.treadmillSession);
+    // Igual se marca entregado para que la API no lo vuelva a dar.
+    expect(adapter.posts, contains('/api/recordatorios/r-cinta/entregado'));
+    expect(routeForReminder('cinta'), Routes.treadmillSession);
+  });
+
   test('ids de notificación estables y positivos; ruta por tipo', () {
     expect(notificationIdFor('abc'), notificationIdFor('abc'));
     expect(notificationIdFor('abc'), isNot(notificationIdFor('abd')));
@@ -106,6 +132,8 @@ void main() {
       authRepositoryProvider.overrideWithValue(FakeAuthRepository(session: true)),
       notificationsRepositoryProvider.overrideWithValue(_FakeNotificationsRepo()),
       unreadCountProvider.overrideWith((ref) async => 1),
+      profileProvider.overrideWith((ref) async => const Perfil(tieneCinta: false)),
+      treadmillReminderSchedulerProvider.overrideWithValue(FakeTreadmillReminderScheduler()),
     ]);
     addTearDown(container.dispose);
     container.read(pendingDeepLinkProvider.notifier).set(Routes.notifications);

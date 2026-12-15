@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -40,7 +41,7 @@ class _MeasurementsTabState extends ConsumerState<MeasurementsTab> {
             children: [
               MetallicButton(
                 key: const Key('measurements.add'),
-                icon: Icons.add,
+                icon: Symbols.add_rounded,
                 label: 'Nueva medición',
                 onPressed: () => showMeasurementSheet(context, previous: last),
               ),
@@ -48,7 +49,7 @@ class _MeasurementsTabState extends ConsumerState<MeasurementsTab> {
               if (last == null)
                 const AsyncStateView.empty(
                     message: 'Cargá cintura y cuello (y cadera si sos mujer) para estimar tu % de grasa.',
-                    icon: Icons.straighten)
+                    icon: Symbols.straighten_rounded)
               else ...[
                 _LatestCard(last: last, prev: prev),
                 SectionTitle('Evolución'),
@@ -216,7 +217,7 @@ class _MeasurementRow extends ConsumerWidget {
           if (m.porcentajeGrasa != null)
             Text('${Fmt.dec(m.porcentajeGrasa)}%', style: FormioText.mono(size: 14, weight: FontWeight.w700)),
           IconButton(
-            icon: const Icon(Icons.delete_outline, size: 20, color: FormioColors.textDisabled),
+            icon: const Icon(Symbols.delete_rounded, size: 20, color: FormioColors.textDisabled),
             onPressed: () async {
               final ok = await showDialog<bool>(
                 context: context,
@@ -314,7 +315,7 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
                 Text('Nueva medición', style: Theme.of(context).textTheme.titleMedium),
                 const Spacer(),
                 ActionChip(
-                  avatar: const Icon(Icons.event, size: 16),
+                  avatar: const Icon(Symbols.event_rounded, size: 16),
                   label: Text(Fmt.dateShort(_fecha)),
                   onPressed: () async {
                     final d = await showDatePicker(

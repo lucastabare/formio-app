@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/theme/formio_tokens.dart';
 import '../../../core/utils/format.dart';
@@ -57,7 +58,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                 shrinkWrap: true,
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.add_comment_outlined, color: FormioColors.redHighlight),
+                    leading: const Icon(Symbols.add_comment_rounded, color: FormioColors.redHighlight),
                     title: const Text('Nueva conversación'),
                     onTap: () {
                       Navigator.pop(ctx);
@@ -93,7 +94,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       appBar: FormioAppBar(
         title: 'Coach',
         actions: [
-          IconButton(tooltip: 'Conversaciones', icon: const Icon(Icons.forum_outlined), onPressed: _showConversations),
+          IconButton(tooltip: 'Conversaciones', icon: const Icon(Symbols.forum_rounded), onPressed: _showConversations),
         ],
       ),
       body: Column(
@@ -141,7 +142,7 @@ class _Empty extends StatelessWidget {
       padding: const EdgeInsets.all(FormioSpace.xl),
       children: [
         const SizedBox(height: FormioSpace.xxl),
-        const Icon(Icons.auto_awesome, color: FormioColors.redHighlight, size: 40),
+        const Icon(Symbols.auto_awesome_rounded, color: FormioColors.redHighlight, size: 40),
         const SizedBox(height: FormioSpace.md),
         Text('Tu coach conoce tu día', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: FormioSpace.sm),
@@ -199,7 +200,7 @@ class _InputBar extends StatelessWidget {
               key: const Key('coach.send'),
               onPressed: sending ? null : onSend,
               style: IconButton.styleFrom(backgroundColor: FormioColors.red),
-              icon: const Icon(Icons.arrow_upward_rounded),
+              icon: const Icon(Symbols.arrow_upward_rounded),
             ),
           ],
         ),
@@ -357,7 +358,7 @@ class RecipeCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(FormioSpace.lg, FormioSpace.lg, FormioSpace.lg, 0),
             child: Row(
               children: [
-                const Icon(Icons.menu_book_rounded, color: FormioColors.meals, size: 20),
+                const Icon(Symbols.menu_book_rounded, color: FormioColors.meals, size: 20),
                 const SizedBox(width: FormioSpace.sm),
                 Expanded(child: Text(r.titulo, style: Theme.of(context).textTheme.titleMedium)),
               ],
@@ -413,7 +414,7 @@ class RecipeCard extends StatelessWidget {
             child: OutlinedButton.icon(
               key: const Key('coach.registerRecipe'),
               onPressed: () => _register(context),
-              icon: const Icon(Icons.add, color: FormioColors.meals),
+              icon: const Icon(Symbols.add_rounded, color: FormioColors.meals),
               label: const Text('Registrar como comida'),
             ),
           ),

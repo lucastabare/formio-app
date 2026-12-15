@@ -13,6 +13,13 @@ class AccountRepositoryImpl implements AccountRepository {
   Future<Perfil> updateProfile(Perfil p) async => Perfil.fromJson(asJson(await api.put('/api/perfil', body: p.toUpdateJson())));
 
   @override
+  Future<Perfil> setInitialWeight({double? pesoKg, DateTime? fecha}) async =>
+      Perfil.fromJson(asJson(await api.put('/api/perfil/peso-inicial', body: {
+        'pesoKg': pesoKg,
+        if (pesoKg != null && fecha != null) 'fecha': apiDate(fecha),
+      })));
+
+  @override
   Future<List<AlimentoNoConsumido>> excludedFoods() async =>
       asJsonList(await api.get('/api/perfil/alimentos-no-consumidos')).map(AlimentoNoConsumido.fromJson).toList();
 

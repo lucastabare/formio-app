@@ -1,20 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../theme/formio_tokens.dart';
 
 /// Logo "Formio" en Space Grotesk con el degradado metálico.
+/// Wordmark horizontal (isotipo "F" + "Formio" en plata), dibujado desde
+/// `assets/brand/formio_wordmark.svg`. [size] es la altura del texto aproximada.
 class FormioLogo extends StatelessWidget {
   const FormioLogo({super.key, this.size = 22});
   final double size;
 
+  static const asset = 'assets/brand/formio_wordmark.svg';
+
   @override
-  Widget build(BuildContext context) {
-    return ShaderMask(
-      blendMode: BlendMode.srcIn,
-      shaderCallback: (rect) => FormioGradients.metallic.createShader(rect),
-      child: Text('Formio', style: FormioText.logo.copyWith(fontSize: size, color: Colors.white)),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+        label: 'Formio',
+        image: true,
+        child: SvgPicture.asset(asset, height: size * 1.15, excludeFromSemantics: true),
+      );
+}
+
+/// Solo el isotipo "F".
+class FormioIsotype extends StatelessWidget {
+  const FormioIsotype({super.key, this.size = 48});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      SvgPicture.asset('assets/brand/formio_isotipo.svg', width: size, height: size, excludeFromSemantics: true);
 }
 
 /// Botón principal con degradado metálico ("+ Registrar", "Ingresar", etc.).
@@ -192,9 +206,9 @@ class AsyncStateView extends StatelessWidget {
         icon = null,
         _loading = true;
   const AsyncStateView.error({super.key, required this.message, this.onRetry})
-      : icon = Icons.cloud_off_rounded,
+      : icon = Symbols.cloud_off_rounded,
         _loading = false;
-  const AsyncStateView.empty({super.key, required this.message, this.icon = Icons.inbox_outlined})
+  const AsyncStateView.empty({super.key, required this.message, this.icon = Symbols.inbox_rounded})
       : onRetry = null,
         _loading = false;
 
@@ -219,6 +233,35 @@ class AsyncStateView extends StatelessWidget {
               const SizedBox(height: FormioSpace.lg),
               OutlinedButton(onPressed: onRetry, child: const Text('Reintentar')),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Barra de progreso con el degradado metálico rojo (0–1).
+class GradientProgressBar extends StatelessWidget {
+  const GradientProgressBar({super.key, required this.value, this.height = 10});
+  final double value;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value.clamp(0.0, 1.0);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height),
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const ColoredBox(color: FormioColors.surface),
+            FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: v,
+              child: const DecoratedBox(decoration: BoxDecoration(gradient: FormioGradients.metallicHorizontal)),
+            ),
           ],
         ),
       ),

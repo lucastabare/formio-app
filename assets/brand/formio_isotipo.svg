@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <defs><linearGradient id="i-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EF4444"/>
+      <stop offset="0.55" stop-color="#B91C1C"/>
+      <stop offset="1" stop-color="#7F1D1D"/>
+    </linearGradient>
+    <linearGradient id="i-shine0" gradientUnits="userSpaceOnUse" x1="0" y1="11.00" x2="0" y2="33.00"><stop offset="0" stop-color="#F87171" stop-opacity="0.9"/><stop offset="0.500" stop-color="#F87171" stop-opacity="0.25"/><stop offset="1.000" stop-color="#F87171" stop-opacity="0"/></linearGradient>
+    <linearGradient id="i-shine1" gradientUnits="userSpaceOnUse" x1="0" y1="43.00" x2="0" y2="89.00"><stop offset="0" stop-color="#F87171" stop-opacity="0.9"/><stop offset="0.239" stop-color="#F87171" stop-opacity="0.25"/><stop offset="0.478" stop-color="#F87171" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path d="M26.48 11.00 L98.48 11.00 L83.44 33.00 L19.44 33.00 Z" fill="url(#i-metal)"/>
+    <path d="M26.48 11.00 L98.48 11.00 L83.44 33.00 L19.44 33.00 Z" fill="url(#i-shine0)"/>
+    <path d="M16.24 43.00 L72.24 43.00 L57.84 63.00 L31.84 63.00 L23.52 89.00 L1.52 89.00 Z" fill="url(#i-metal)"/>
+    <path d="M16.24 43.00 L72.24 43.00 L57.84 63.00 L31.84 63.00 L23.52 89.00 L1.52 89.00 Z" fill="url(#i-shine1)"/>
+</svg>

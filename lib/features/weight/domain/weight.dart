@@ -29,6 +29,73 @@ class PesoDiario {
       );
 }
 
+/// Un punto por día calendario de `GET /api/pesos/progreso` (`pesoKg` null si no hubo pesaje).
+class PuntoProgreso {
+  const PuntoProgreso({required this.fecha, this.pesoKg, this.mediaMovil7});
+  final DateTime fecha;
+  final double? pesoKg;
+  final double? mediaMovil7;
+
+  factory PuntoProgreso.fromJson(Json j) => PuntoProgreso(
+        fecha: asDate(j['fecha']) ?? DateTime.now(),
+        pesoKg: asDouble(j['pesoKg']),
+        mediaMovil7: asDouble(j['mediaMovil7']),
+      );
+}
+
+/// `GET /api/pesos/progreso`: el descenso desde el peso inicial efectivo.
+class ProgresoPeso {
+  const ProgresoPeso({
+    required this.serie,
+    this.desde,
+    this.hasta,
+    this.pesoInicialKg,
+    this.fechaPesoInicial,
+    this.origenPesoInicial,
+    this.pesoActualKg,
+    this.pesoObjetivoKg,
+    this.kgBajados,
+    this.kgParaObjetivo,
+    this.progresoObjetivoPct,
+    this.ritmoSemanalKg,
+    this.fechaEstimadaObjetivo,
+  });
+
+  final List<PuntoProgreso> serie;
+  final DateTime? desde;
+  final DateTime? hasta;
+  final double? pesoInicialKg;
+  final DateTime? fechaPesoInicial;
+
+  /// `manual` (cargado en Cuenta) · `primerPesaje` · null
+  final String? origenPesoInicial;
+  final double? pesoActualKg;
+  final double? pesoObjetivoKg;
+  final double? kgBajados;
+  final double? kgParaObjetivo;
+  final double? progresoObjetivoPct;
+
+  /// kg por semana; negativo = baja.
+  final double? ritmoSemanalKg;
+  final DateTime? fechaEstimadaObjetivo;
+
+  factory ProgresoPeso.fromJson(Json j) => ProgresoPeso(
+        serie: asJsonList(j['serie']).map(PuntoProgreso.fromJson).toList()..sort((a, b) => a.fecha.compareTo(b.fecha)),
+        desde: asDate(j['desde']),
+        hasta: asDate(j['hasta']),
+        pesoInicialKg: asDouble(j['pesoInicialKg']),
+        fechaPesoInicial: asDate(j['fechaPesoInicial']),
+        origenPesoInicial: asString(j['origenPesoInicial']),
+        pesoActualKg: asDouble(j['pesoActualKg']),
+        pesoObjetivoKg: asDouble(j['pesoObjetivoKg']),
+        kgBajados: asDouble(j['kgBajados']),
+        kgParaObjetivo: asDouble(j['kgParaObjetivo']),
+        progresoObjetivoPct: asDouble(j['progresoObjetivoPct']),
+        ritmoSemanalKg: asDouble(j['ritmoSemanalKg']),
+        fechaEstimadaObjetivo: asDate(j['fechaEstimadaObjetivo']),
+      );
+}
+
 /// `GET /api/pesos`.
 class WeightOverview {
   const WeightOverview({
@@ -140,6 +207,9 @@ enum Medida {
 
 abstract interface class WeightRepository {
   Future<WeightOverview> overview({DateTime? desde, DateTime? hasta});
+
+  /// Sin [desde], la API arranca en la fecha del peso inicial.
+  Future<ProgresoPeso> progress({DateTime? desde, DateTime? hasta});
   Future<Pesaje> add({required double pesoKg, DateTime? fechaHora, String? nota});
 
   /// `PUT /api/pesos/{id}`. Sin [fechaHora] conserva la que tenía; [nota] reemplaza

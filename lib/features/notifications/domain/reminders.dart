@@ -14,7 +14,7 @@ class RecordatorioPendiente {
 
   final String id;
 
-  /// peso · gym · comidas
+  /// peso · gym · comidas · cinta · cintaSeguimiento
   final String tipo;
   final String titulo;
   final String mensaje;
@@ -36,6 +36,8 @@ String routeForReminder(String tipo) => switch (tipo) {
       'peso' => Routes.weight,
       'gym' => Routes.gym,
       'comidas' => Routes.meals,
+      // Aviso de la daily (programado localmente) y seguimiento: directo a la sesión de cinta.
+      'cinta' || 'cintaSeguimiento' => Routes.treadmillSession,
       _ => Routes.notifications,
     };
 

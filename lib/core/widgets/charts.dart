@@ -61,19 +61,26 @@ FlGridData _grid() => FlGridData(
       getDrawingHorizontalLine: (_) => const FlLine(color: FormioColors.border, strokeWidth: 1, dashArray: [3, 4]),
     );
 
-/// Peso diario (puntos), media móvil de 7 días (línea) y línea de objetivo.
+/// Peso diario (puntos), media móvil de 7 días (línea), línea punteada del
+/// objetivo y marca del peso inicial.
 class WeightChart extends StatelessWidget {
   const WeightChart({
     super.key,
     required this.daily,
     required this.movingAverage,
     this.goalKg,
+    this.initialKg,
+    this.initialDate,
     this.height = 220,
   });
 
   final List<DayValue> daily;
   final List<DayValue> movingAverage;
   final double? goalKg;
+
+  /// Peso inicial: línea punteada y, si [initialDate] cae en el rango, un punto marcado.
+  final double? initialKg;
+  final DateTime? initialDate;
   final double height;
 
   @override
@@ -99,9 +106,16 @@ class WeightChart extends StatelessWidget {
       minY = math.min(minY, goal);
       maxY = math.max(maxY, goal);
     }
+    final initial = initialKg;
+    final showInitial = initial != null && initial <= maxY + 8;
+    if (showInitial) maxY = math.max(maxY, initial);
     minY = (minY - 1).floorToDouble();
     maxY = (maxY + 1).ceilToDouble();
     final span = math.max(1.0, _x(pts.last.date, origin));
+    final initialX = initialDate == null ? null : _x(initialDate!, origin);
+    final initialSpot = (showInitial && initialX != null && initialX >= 0 && initialX <= span)
+        ? FlSpot(initialX, initial)
+        : null;
 
     const color = FormioColors.weight;
     return SizedBox(
@@ -116,6 +130,19 @@ class WeightChart extends StatelessWidget {
           borderData: FlBorderData(show: false),
           titlesData: _titles(origin: origin, spanDays: span, left: (v) => v.toStringAsFixed(0)),
           extraLinesData: ExtraLinesData(horizontalLines: [
+            if (showInitial)
+              HorizontalLine(
+                y: initial,
+                color: FormioColors.textDisabled,
+                strokeWidth: 1,
+                dashArray: [2, 4],
+                label: HorizontalLineLabel(
+                  show: true,
+                  alignment: Alignment.topLeft,
+                  style: FormioText.mono(size: 10, color: FormioColors.textSecondary),
+                  labelResolver: (l) => 'inicial ${Fmt.kg(l.y)}',
+                ),
+              ),
             if (showGoal)
               HorizontalLine(
                 y: goal,
@@ -135,7 +162,7 @@ class WeightChart extends StatelessWidget {
               getTooltipColor: (_) => FormioColors.surface,
               getTooltipItems: (spots) => spots
                   .map((s) => LineTooltipItem(
-                        '${s.barIndex == 0 ? 'peso' : 'media 7d'} ${Fmt.kg(s.y)}',
+                        '${const ['peso', 'media 7d', 'inicial'][s.barIndex]} ${Fmt.kg(s.y)}',
                         FormioText.mono(size: 11, color: s.barIndex == 0 ? color : FormioColors.textSecondary),
                       ))
                   .toList(),
@@ -170,6 +197,20 @@ class WeightChart extends StatelessWidget {
                 ),
               ),
             ),
+            if (initialSpot != null)
+              LineChartBarData(
+                spots: [initialSpot],
+                barWidth: 0,
+                color: Colors.transparent,
+                dotData: FlDotData(
+                  getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                    radius: 5,
+                    color: FormioColors.background,
+                    strokeWidth: 2,
+                    strokeColor: FormioColors.redHighlight,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -221,6 +262,95 @@ class KcalBarChart extends StatelessWidget {
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
                 ),
               ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Un día del historial de calorías: consumidas (ámbar) y quemadas (rojo).
+class CaloriesDay {
+  const CaloriesDay(this.date, {required this.consumed, required this.burned});
+  final DateTime date;
+  final double consumed;
+  final double burned;
+}
+
+/// Barras de kcal consumidas por día (ámbar, pilar comidas), barras más chicas
+/// de kcal quemadas (rojo, entrenamiento y cinta) y línea punteada del objetivo.
+class CaloriesHistoryChart extends StatelessWidget {
+  const CaloriesHistoryChart({super.key, required this.days, this.goal, this.height = 220});
+  final List<CaloriesDay> days;
+  final double? goal;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    if (days.isEmpty) return SizedBox(height: height);
+    final origin = DateTime(days.first.date.year, days.first.date.month, days.first.date.day);
+    final span = _x(days.last.date, origin);
+    final maxV = [...days.map((d) => math.max(d.consumed, d.burned)), goal ?? 0].reduce(math.max);
+    // Ancho por día: las quemadas van al lado, más angostas.
+    final slot = 260 / math.max(days.length, 1);
+    final wide = slot.clamp(3.0, 18.0);
+    final narrow = (wide * 0.5).clamp(2.0, 9.0);
+    return SizedBox(
+      height: height,
+      child: BarChart(
+        BarChartData(
+          maxY: maxV <= 0 ? 100 : maxV * 1.15,
+          gridData: _grid(),
+          borderData: FlBorderData(show: false),
+          titlesData: _titles(
+            origin: origin,
+            spanDays: span,
+            left: (v) => v >= 1000 ? '${(v / 1000).toStringAsFixed(1)}k' : v.toStringAsFixed(0),
+          ),
+          extraLinesData: ExtraLinesData(horizontalLines: [
+            if (goal != null)
+              HorizontalLine(
+                y: goal!,
+                color: FormioColors.textSecondary,
+                strokeWidth: 1.2,
+                dashArray: [6, 4],
+                label: HorizontalLineLabel(
+                  show: true,
+                  alignment: Alignment.topRight,
+                  style: FormioText.mono(size: 10, color: FormioColors.textSecondary),
+                  labelResolver: (l) => 'objetivo ${Fmt.integer(l.y)}',
+                ),
+              ),
+          ]),
+          barTouchData: BarTouchData(
+            touchTooltipData: BarTouchTooltipData(
+              getTooltipColor: (_) => FormioColors.surface,
+              getTooltipItem: (g, _, r, i) => BarTooltipItem(
+                '${i == 0 ? 'comiste' : 'quemaste'} ${Fmt.integer(r.toY)} kcal',
+                FormioText.mono(size: 11, color: i == 0 ? FormioColors.meals : FormioColors.training),
+              ),
+            ),
+          ),
+          barGroups: [
+            for (final d in days)
+              BarChartGroupData(
+                x: _x(d.date, origin).round(),
+                barsSpace: 1.5,
+                barRods: [
+                  BarChartRodData(
+                    toY: d.consumed,
+                    width: wide,
+                    color: FormioColors.meals,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
+                  ),
+                  BarChartRodData(
+                    toY: d.burned,
+                    width: narrow,
+                    color: FormioColors.training,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:formio/core/utils/json.dart';
 import 'package:formio/features/gym/domain/gym.dart';
 import 'package:formio/features/gym/presentation/active_session_controller.dart';
@@ -211,7 +212,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // Peso sugerido 60 → +2,5 = 62,5; reps arrancan en el máximo (12).
-    final plus = find.descendant(of: find.byKey(const Key('session.peso')), matching: find.byIcon(Icons.add));
+    final plus = find.descendant(of: find.byKey(const Key('session.peso')), matching: find.byIcon(Symbols.add_rounded));
     await tester.tap(plus);
     await tester.pump();
     await tester.tap(find.byKey(const Key('session.addSet')));

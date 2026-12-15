@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/theme/formio_tokens.dart';
 import '../../../core/utils/format.dart';
@@ -23,7 +24,7 @@ class GymHistoryScreen extends ConsumerWidget {
         loading: () => const AsyncStateView.loading(),
         error: (e, _) => AsyncStateView.error(message: '$e', onRetry: () => ref.invalidate(sessionsHistoryProvider)),
         data: (list) => list.isEmpty
-            ? const AsyncStateView.empty(message: 'Todavía no hay sesiones.', icon: Icons.fitness_center)
+            ? const AsyncStateView.empty(message: 'Todavía no hay sesiones.', icon: Symbols.fitness_center_rounded)
             : ListView.separated(
                 padding: const EdgeInsets.all(FormioSpace.lg),
                 itemCount: list.length,
@@ -205,7 +206,7 @@ class ExerciseProgressBody extends StatelessWidget {
         if (h.isEmpty) {
           return const Padding(
             padding: EdgeInsets.only(top: FormioSpace.lg),
-            child: AsyncStateView.empty(message: 'Sin sesiones con este ejercicio todavía.', icon: Icons.show_chart),
+            child: AsyncStateView.empty(message: 'Sin sesiones con este ejercicio todavía.', icon: Symbols.show_chart_rounded),
           );
         }
         final best = h.map((x) => x.mejorPesoKg ?? 0).reduce((a, b) => a > b ? a : b);

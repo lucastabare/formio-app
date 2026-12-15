@@ -6,6 +6,10 @@ import '../../../core/network/api_client.dart';
 import '../../../core/utils/json.dart';
 import '../domain/reminders.dart';
 
+/// Tipos que no se muestran desde el polling porque los programa la app.
+/// `cintaSeguimiento` sí se muestra: depende de si ya caminaste.
+const soloAvisoLocal = {'cinta'};
+
 /// Lo que corre WorkManager cada 15 minutos: trae los recordatorios
 /// pendientes, muestra los que no se mostraron y los marca entregados.
 class ReminderSync {
@@ -21,7 +25,9 @@ class ReminderSync {
     final already = await shown.read();
     var count = 0;
     for (final r in pending) {
-      if (!already.contains(r.id)) {
+      // El aviso `cinta` lo programa la app con zonedSchedule (llega a
+      // horario); mostrarlo también acá lo duplicaría. Se marca entregado igual.
+      if (!already.contains(r.id) && !soloAvisoLocal.contains(r.tipo)) {
         await notifier.show(
           id: notificationIdFor(r.id),
           title: r.titulo,

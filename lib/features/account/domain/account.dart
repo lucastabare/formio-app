@@ -64,10 +64,19 @@ class Calculados {
     this.kgParaObjetivo,
     this.progresoObjetivoPct,
     this.fechaCalculo,
+    this.fechaPesoInicial,
+    this.origenPesoInicial,
   });
 
   final double? pesoActualKg;
+
+  /// Peso inicial efectivo: el manual si está cargado, si no el primer pesaje.
   final double? pesoInicialKg;
+  final DateTime? fechaPesoInicial;
+
+  /// `manual` · `primerPesaje` · null
+  final String? origenPesoInicial;
+  bool get pesoInicialManual => origenPesoInicial == 'manual';
   final double? pesoMinimoKg;
   final double? imc;
   final String? categoriaImc;
@@ -96,6 +105,8 @@ class Calculados {
         kgParaObjetivo: asDouble(j['kgParaObjetivo']),
         progresoObjetivoPct: asDouble(j['progresoObjetivoPct']),
         fechaCalculo: asDateTime(j['fechaCalculo']),
+        fechaPesoInicial: asDate(j['fechaPesoInicial']),
+        origenPesoInicial: asString(j['origenPesoInicial']),
       );
 }
 
@@ -112,6 +123,9 @@ class Perfil {
     this.horaGym,
     this.diaCardio,
     this.horaLimitePeso,
+    this.horaDaily = '09:30',
+    this.diasDaily = const [Dia.lunes, Dia.martes, Dia.miercoles, Dia.jueves, Dia.viernes],
+    this.tieneCinta = true,
     this.calculados = const Calculados(),
   });
 
@@ -125,6 +139,11 @@ class Perfil {
   final String? horaGym;
   final Dia? diaCardio;
   final String? horaLimitePeso;
+
+  /// Cinta en casa: se camina durante las dailys.
+  final String horaDaily;
+  final List<Dia> diasDaily;
+  final bool tieneCinta;
   final Calculados calculados;
 
   factory Perfil.fromJson(Json j) => Perfil(
@@ -139,6 +158,12 @@ class Perfil {
         horaGym: horaCorta(asString(j['horaGym'])),
         diaCardio: Dia.parse(asString(j['diaCardio'])),
         horaLimitePeso: horaCorta(asString(j['horaLimitePeso'])),
+        horaDaily: horaCorta(asString(j['horaDaily'])) ?? '09:30',
+        diasDaily: j['diasDaily'] == null
+            ? const [Dia.lunes, Dia.martes, Dia.miercoles, Dia.jueves, Dia.viernes]
+            : (asStringList(j['diasDaily']).map(Dia.parse).whereType<Dia>().toList()
+              ..sort((a, b) => a.index.compareTo(b.index))),
+        tieneCinta: j['tieneCinta'] == null || asBool(j['tieneCinta']),
         calculados: Calculados.fromJson(asJson(j['calculados'])),
       );
 
@@ -154,6 +179,9 @@ class Perfil {
         'horaGym': horaGym,
         'diaCardio': diaCardio?.name,
         'horaLimitePeso': horaLimitePeso,
+        'horaDaily': horaDaily,
+        'diasDaily': [for (final d in diasDaily) d.name],
+        'tieneCinta': tieneCinta,
       };
 
   Perfil copyWith({
@@ -167,6 +195,9 @@ class Perfil {
     String? horaGym,
     Dia? diaCardio,
     String? horaLimitePeso,
+    String? horaDaily,
+    List<Dia>? diasDaily,
+    bool? tieneCinta,
   }) =>
       Perfil(
         edad: edad ?? this.edad,
@@ -179,6 +210,9 @@ class Perfil {
         horaGym: horaGym ?? this.horaGym,
         diaCardio: diaCardio ?? this.diaCardio,
         horaLimitePeso: horaLimitePeso ?? this.horaLimitePeso,
+        horaDaily: horaDaily ?? this.horaDaily,
+        diasDaily: diasDaily ?? this.diasDaily,
+        tieneCinta: tieneCinta ?? this.tieneCinta,
         calculados: calculados,
       );
 }
@@ -224,6 +258,9 @@ class Logro {
 abstract interface class AccountRepository {
   Future<Perfil> profile();
   Future<Perfil> updateProfile(Perfil p);
+
+  /// `PUT /api/perfil/peso-inicial`. [pesoKg] null = volver a tomar el primer pesaje.
+  Future<Perfil> setInitialWeight({double? pesoKg, DateTime? fecha});
   Future<List<AlimentoNoConsumido>> excludedFoods();
   Future<List<AlimentoNoConsumido>> updateExcludedFoods(List<AlimentoNoConsumido> items);
   Future<List<Logro>> achievements();

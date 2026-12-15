@@ -321,7 +321,105 @@ class Estimacion {
       );
 }
 
+/// Un día de `GET /api/comidas/historial`.
+class DiaCalorias {
+  const DiaCalorias({
+    required this.fecha,
+    this.cantidadComidas = 0,
+    this.kcalConsumidas = 0,
+    this.kcalObjetivo,
+    this.kcalQuemadasCinta = 0,
+    this.kcalQuemadasGym = 0,
+    this.kcalQuemadas = 0,
+    this.kcalNetas,
+    this.balanceKcal,
+    this.proteinaG,
+    this.proteinaObjetivoG,
+  });
+
+  final DateTime fecha;
+  final int cantidadComidas;
+  final double kcalConsumidas;
+  final double? kcalObjetivo;
+  final double kcalQuemadasCinta;
+  final double kcalQuemadasGym;
+  final double kcalQuemadas;
+
+  /// consumidas − quemadas.
+  final double? kcalNetas;
+
+  /// netas − objetivo (negativo = por debajo del objetivo; null sin objetivo).
+  final double? balanceKcal;
+  final double? proteinaG;
+  final double? proteinaObjetivoG;
+
+  bool get conRegistro => cantidadComidas > 0;
+
+  /// Día con comidas cuyas kcal netas no pasaron el objetivo.
+  bool get dentroDelObjetivo => conRegistro && balanceKcal != null && balanceKcal! <= 0;
+
+  factory DiaCalorias.fromJson(Json j) {
+    final q = asJson(j['kcalQuemadas']);
+    return DiaCalorias(
+      fecha: asDate(j['fecha']) ?? dateOnly(DateTime.now()),
+      cantidadComidas: asInt(j['cantidadComidas']) ?? 0,
+      kcalConsumidas: asDouble(j['kcalConsumidas']) ?? 0,
+      kcalObjetivo: asDouble(j['kcalObjetivo']),
+      kcalQuemadasCinta: asDouble(q['cinta']) ?? 0,
+      kcalQuemadasGym: asDouble(q['gym']) ?? 0,
+      kcalQuemadas: asDouble(q['total']) ?? 0,
+      kcalNetas: asDouble(j['kcalNetas']),
+      balanceKcal: asDouble(j['balanceKcal']),
+      proteinaG: asDouble(j['proteinaG']),
+      proteinaObjetivoG: asDouble(j['proteinaObjetivoG']),
+    );
+  }
+}
+
+/// `GET /api/comidas/historial`. Los promedios son solo de los días con al menos una comida.
+class HistorialCalorias {
+  const HistorialCalorias({
+    required this.dias,
+    this.promedioKcalConsumidas,
+    this.promedioKcalObjetivo,
+    this.promedioKcalQuemadas,
+    this.promedioKcalNetas,
+    this.promedioBalanceKcal,
+    this.diasConRegistro = 0,
+    this.diasTotales = 0,
+  });
+
+  /// Ordenados por fecha ascendente.
+  final List<DiaCalorias> dias;
+  final double? promedioKcalConsumidas;
+  final double? promedioKcalObjetivo;
+  final double? promedioKcalQuemadas;
+  final double? promedioKcalNetas;
+  final double? promedioBalanceKcal;
+  final int diasConRegistro;
+  final int diasTotales;
+
+  int get diasDentroDelObjetivo => dias.where((d) => d.dentroDelObjetivo).length;
+
+  factory HistorialCalorias.fromJson(Json j) {
+    final p = asJson(j['promedio']);
+    final dias = asJsonList(j['dias']).map(DiaCalorias.fromJson).toList()..sort((a, b) => a.fecha.compareTo(b.fecha));
+    return HistorialCalorias(
+      dias: dias,
+      promedioKcalConsumidas: asDouble(p['kcalConsumidas']),
+      promedioKcalObjetivo: asDouble(p['kcalObjetivo']),
+      promedioKcalQuemadas: asDouble(p['kcalQuemadas']),
+      promedioKcalNetas: asDouble(p['kcalNetas']),
+      promedioBalanceKcal: asDouble(p['balanceKcal']),
+      diasConRegistro: asInt(j['diasConRegistro']) ?? dias.where((d) => d.conRegistro).length,
+      diasTotales: asInt(j['diasTotales']) ?? dias.length,
+    );
+  }
+}
+
 abstract interface class MealsRepository {
+  Future<HistorialCalorias> caloriesHistory({DateTime? desde, DateTime? hasta});
+
   Future<List<Comida>> day(DateTime fecha);
   Future<ResumenDia> summary(DateTime fecha);
   Future<List<Alimento>> searchFoods(String query, {int limite = 30});

@@ -93,7 +93,8 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: FormioColors.card,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: FormioColors.redDeep.withValues(alpha: 0.45),
+        // Neutro: el color lo pone el ícono relleno de cada pilar.
+        indicatorColor: FormioColors.surface,
         elevation: 0,
         height: 68,
         labelTextStyle: WidgetStateProperty.resolveWith(

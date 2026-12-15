@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/router/routes.dart';
@@ -10,9 +11,28 @@ import '../../../core/utils/json.dart';
 import '../../../core/widgets/formio_widgets.dart';
 import '../domain/gym.dart';
 import 'gym_providers.dart';
+import '../../treadmill/presentation/treadmill_history_tab.dart';
 
-class GymScreen extends ConsumerWidget {
-  const GymScreen({super.key});
+/// Pestañas "Plan" (rutinas y plan semanal) y "Cinta" (historial de la cinta en casa).
+class GymScreen extends StatelessWidget {
+  const GymScreen({super.key, this.initialTab = 0});
+  final int initialTab;
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+        length: 2,
+        initialIndex: initialTab,
+        child: const Column(
+          children: [
+            TabBar(tabs: [Tab(text: 'Plan'), Tab(key: Key('gym.treadmillTab'), text: 'Cinta')]),
+            Expanded(child: TabBarView(children: [GymPlanTab(), TreadmillHistoryTab()])),
+          ],
+        ),
+      );
+}
+
+class GymPlanTab extends ConsumerWidget {
+  const GymPlanTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,10 +70,10 @@ class GymScreen extends ConsumerWidget {
                     onTap: () => context.push(Routes.gymHistory),
                     child: const Row(
                       children: [
-                        Icon(Icons.history_rounded, color: FormioColors.textSecondary),
+                        Icon(Symbols.history_rounded, color: FormioColors.textSecondary),
                         SizedBox(width: FormioSpace.sm),
                         Expanded(child: Text('Historial')),
-                        Icon(Icons.chevron_right, color: FormioColors.textDisabled),
+                        Icon(Symbols.chevron_right_rounded, color: FormioColors.textDisabled),
                       ],
                     ),
                   ),
@@ -150,7 +170,7 @@ class _TodayCard extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Row(
                   children: [
-                    const Icon(Icons.circle, size: 5, color: FormioColors.textDisabled),
+                    const Icon(Symbols.circle_rounded, fill: 1, size: 5, color: FormioColors.textDisabled),
                     const SizedBox(width: FormioSpace.sm),
                     Expanded(child: Text(e.nombre, style: const TextStyle(fontSize: 13))),
                     Text(e.prescripcion, style: FormioText.mono(size: 12, color: FormioColors.textSecondary)),
@@ -160,7 +180,7 @@ class _TodayCard extends StatelessWidget {
             const SizedBox(height: FormioSpace.md),
             MetallicButton(
               key: const Key('gym.start'),
-              icon: Icons.play_arrow_rounded,
+              icon: Symbols.play_arrow_rounded,
               label: r.sesionId != null ? 'Continuar sesión' : 'Empezar',
               onPressed: () => context.push(r.sesionId != null ? Routes.gymSession : '${Routes.gymSession}?start=1'),
             ),
@@ -184,7 +204,7 @@ class _StreakCard extends StatelessWidget {
     return FormioCard(
       child: Row(
         children: [
-          const Icon(Icons.local_fire_department_rounded, color: FormioColors.training),
+          const Icon(Symbols.local_fire_department_rounded, color: FormioColors.training),
           const SizedBox(width: FormioSpace.sm),
           Expanded(
             child: Column(
@@ -239,7 +259,8 @@ class _WeekStrip extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Icon(
-                    d.sesionId != null ? Icons.check_circle : Icons.circle_outlined,
+                    d.sesionId != null ? Symbols.check_circle_rounded : Symbols.circle_rounded,
+                    fill: 1,
                     size: 12,
                     color: d.sesionId != null ? FormioColors.training : Colors.transparent,
                   ),
@@ -280,7 +301,7 @@ class _RoutineTile extends StatelessWidget {
                   dense: true,
                   title: Text(e.nombre),
                   trailing: e.ejercicioId != null && e.tipo != 'cardio'
-                      ? const Icon(Icons.show_chart, color: FormioColors.training, size: 18)
+                      ? const Icon(Symbols.show_chart_rounded, color: FormioColors.training, size: 18)
                       : null,
                   onTap: e.ejercicioId == null
                       ? null

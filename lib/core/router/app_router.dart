@@ -20,6 +20,7 @@ import '../widgets/app_shell.dart';
 import '../widgets/formio_widgets.dart';
 import '../utils/json.dart';
 import 'routes.dart';
+import '../../features/treadmill/presentation/treadmill_session_screen.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -102,6 +103,7 @@ final rootRoutes = <RouteBase>[
     path: Routes.gymSession,
     builder: (_, state) => SessionScreen(autoStart: state.uri.queryParameters['start'] == '1'),
   ),
+  GoRoute(path: Routes.treadmillSession, builder: (_, _) => const TreadmillSessionScreen()),
   GoRoute(path: Routes.accountProfile, builder: (_, _) => const ProfileEditScreen()),
   GoRoute(path: Routes.accountAchievements, builder: (_, _) => const AchievementsScreen()),
   GoRoute(path: Routes.gymHistory, builder: (_, _) => const GymHistoryScreen()),
@@ -135,6 +137,16 @@ final weightRoutes = <RouteBase>[
     builder: (_, state) => WeightScreen(initialTab: state.uri.queryParameters['tab'] == 'mediciones' ? 1 : 0),
   ),
 ];
-final mealsRoutes = <RouteBase>[GoRoute(path: Routes.meals, builder: (_, _) => const MealsScreen())];
-final gymRoutes = <RouteBase>[GoRoute(path: Routes.gym, builder: (_, _) => const GymScreen())];
+final mealsRoutes = <RouteBase>[
+  GoRoute(
+    path: Routes.meals,
+    builder: (_, state) => MealsScreen(initialTab: state.uri.queryParameters['tab'] == 'historial' ? 1 : 0),
+  ),
+];
+final gymRoutes = <RouteBase>[
+  GoRoute(
+    path: Routes.gym,
+    builder: (_, state) => GymScreen(initialTab: state.uri.queryParameters['tab'] == 'cinta' ? 1 : 0),
+  ),
+];
 final accountRoutes = <RouteBase>[GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen())];

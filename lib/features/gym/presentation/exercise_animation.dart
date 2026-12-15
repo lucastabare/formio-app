@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/theme/formio_tokens.dart';
 import 'gym_providers.dart';
@@ -53,7 +54,7 @@ class _ExerciseAnimationState extends ConsumerState<ExerciseAnimation> {
   Widget build(BuildContext context) {
     final urls = widget.imageUrls ?? ref.watch(exerciseProvider(widget.ejercicioId)).value?.imagenes;
 
-    Widget placeholder([IconData icon = Icons.fitness_center_rounded]) => Container(
+    Widget placeholder([IconData icon = Symbols.fitness_center_rounded]) => Container(
           color: FormioColors.surface,
           alignment: Alignment.center,
           child: Icon(icon, color: FormioColors.textDisabled, size: 36),
@@ -76,7 +77,7 @@ class _ExerciseAnimationState extends ConsumerState<ExerciseAnimation> {
                         fit: BoxFit.cover,
                         fadeInDuration: Duration.zero,
                         placeholder: (_, _) => placeholder(),
-                        errorWidget: (_, _, _) => placeholder(Icons.image_not_supported_outlined),
+                        errorWidget: (_, _, _) => placeholder(Symbols.image_not_supported_rounded),
                       ),
                     ),
                 ],

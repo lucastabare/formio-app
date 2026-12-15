@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -16,6 +17,7 @@ import '../../weight/presentation/weight_providers.dart';
 import '../domain/account.dart';
 import 'account_providers.dart';
 import 'excluded_foods_sheet.dart';
+import 'initial_weight_sheet.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -56,7 +58,7 @@ class AccountScreen extends ConsumerWidget {
             const SizedBox(height: FormioSpace.xxl),
             OutlinedButton.icon(
               key: const Key('account.logout'),
-              icon: const Icon(Icons.logout, color: FormioColors.redHighlight),
+              icon: const Icon(Symbols.logout_rounded, color: FormioColors.redHighlight),
               label: const Text('Cerrar sesión'),
               onPressed: () async {
                 final ok = await showDialog<bool>(
@@ -106,7 +108,7 @@ class _MyDataCard extends StatelessWidget {
               TextButton.icon(
                 key: const Key('account.edit'),
                 onPressed: () => context.push(Routes.accountProfile),
-                icon: const Icon(Icons.edit_outlined, size: 16),
+                icon: const Icon(Symbols.edit_rounded, size: 16),
                 label: const Text('Editar'),
               ),
             ],
@@ -120,6 +122,8 @@ class _MyDataCard extends StatelessWidget {
           row('Gym', '${p.diasGym.map((d) => d.corto).join(' ')}${p.horaGym != null ? ' · ${p.horaGym}' : ''}'),
           row('Cardio', p.diaCardio?.label ?? '—'),
           row('Peso hasta', p.horaLimitePeso ?? '—'),
+          row('Cinta en la daily',
+              p.tieneCinta ? '${p.diasDaily.map((d) => d.corto).join(' ')} · ${p.horaDaily}' : 'No'),
         ],
       ),
     );
@@ -205,16 +209,33 @@ class _ProgressCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: FormioSpace.md),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(value: pct.toDouble(), minHeight: 8),
+          GradientProgressBar(value: pct.toDouble(), height: 8),
+          const SizedBox(height: FormioSpace.sm),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Inicial ${Fmt.kg(c.pesoInicialKg)} kg'
+                  '${c.fechaPesoInicial == null ? '' : ' · ${Fmt.dateShort(c.fechaPesoInicial!)}'}'
+                  '${c.pesoInicialManual ? ' · manual' : ''}',
+                  style: FormioText.mono(size: 11, color: FormioColors.textSecondary),
+                ),
+              ),
+              TextButton.icon(
+                key: const Key('account.initialWeight'),
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                onPressed: () => showInitialWeightSheet(context, c),
+                icon: const Icon(Symbols.edit_rounded, size: 16),
+                label: const Text('Editar'),
+              ),
+            ],
           ),
           const SizedBox(height: FormioSpace.sm),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               for (final t in [
-                'Inicio ${Fmt.kg(c.pesoInicialKg)}',
+                'Actual ${Fmt.kg(c.pesoActualKg)}',
                 'Mín. ${Fmt.kg(c.pesoMinimoKg)}',
                 'Faltan ${Fmt.kg(c.kgParaObjetivo)}',
               ])
@@ -313,7 +334,7 @@ class _ProgressChartsState extends ConsumerState<_ProgressCharts> {
     final plan = ref.watch(planProvider).value;
     final exercises = plan?.ejerciciosConCatalogo ?? const [];
     if (exercises.isEmpty) {
-      return const AsyncStateView.empty(message: 'Generá un plan en Gym para ver tus cargas.', icon: Icons.show_chart);
+      return const AsyncStateView.empty(message: 'Generá un plan en Gym para ver tus cargas.', icon: Symbols.show_chart_rounded);
     }
     final selected = ref.watch(selectedLoadExerciseProvider) ?? exercises.first.ejercicioId!;
     return Column(
@@ -347,7 +368,7 @@ class _StreakAndAchievements extends ConsumerWidget {
         FormioCard(
           child: Row(
             children: [
-              const Icon(Icons.local_fire_department_rounded, color: FormioColors.training, size: 32),
+              const Icon(Symbols.local_fire_department_rounded, color: FormioColors.training, size: 32),
               const SizedBox(width: FormioSpace.md),
               Expanded(
                 child: Column(
@@ -375,7 +396,7 @@ class _StreakAndAchievements extends ConsumerWidget {
           data: (list) => list.isEmpty
               ? const AsyncStateView.empty(
                   message: 'Tus logros aparecen al bajar cada kilo y en cada nuevo mínimo.',
-                  icon: Icons.emoji_events_outlined)
+                  icon: Symbols.emoji_events_rounded)
               : FormioCard(
                   padding: EdgeInsets.zero,
                   child: Column(
@@ -403,7 +424,7 @@ class AchievementTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: Icon(
-        l.tipo == 'nuevoMinimo' ? Icons.trending_down_rounded : Icons.emoji_events_rounded,
+        l.tipo == 'nuevoMinimo' ? Symbols.trending_down_rounded : Symbols.emoji_events_rounded,
         color: l.tipo == 'nuevoMinimo' ? FormioColors.weight : FormioColors.meals,
       ),
       title: Text(l.titulo),

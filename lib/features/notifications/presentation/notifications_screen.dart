@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/theme/formio_tokens.dart';
 import '../../../core/utils/format.dart';
@@ -37,7 +38,7 @@ class NotificationsScreen extends ConsumerWidget {
           data: (items) => items.isEmpty
               ? ListView(children: const [
                   SizedBox(height: 120),
-                  AsyncStateView.empty(message: 'No tenés notificaciones.', icon: Icons.notifications_none_rounded),
+                  AsyncStateView.empty(message: 'No tenés notificaciones.', icon: Symbols.notifications_rounded),
                 ])
               : ListView.separated(
                   padding: const EdgeInsets.all(FormioSpace.lg),
@@ -60,9 +61,9 @@ class _NotificationTile extends StatelessWidget {
   final VoidCallback onTap;
 
   (IconData, Color) get _style => switch (n.tipo) {
-        'logro' => (Icons.emoji_events_rounded, FormioColors.meals),
-        'recordatorio' => (Icons.alarm_rounded, FormioColors.redHighlight),
-        _ => (Icons.info_outline_rounded, FormioColors.textSecondary),
+        'logro' => (Symbols.emoji_events_rounded, FormioColors.meals),
+        'recordatorio' => (Symbols.alarm_rounded, FormioColors.redHighlight),
+        _ => (Symbols.info_rounded, FormioColors.textSecondary),
       };
 
   @override

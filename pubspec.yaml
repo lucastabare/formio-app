@@ -22,15 +22,26 @@ dependencies:
   flutter_local_notifications: ^22.3.3
   cached_network_image: ^3.4.1
   intl: ^0.20.2
+  material_symbols_icons: ^4.2960.0
+  wakelock_plus: ^1.6.1
+  flutter_svg: ^2.3.0
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
   mocktail: ^1.0.5
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.7
 
 flutter:
   uses-material-design: true
+
+  # Marca: el wordmark se dibuja en el AppBar con flutter_svg.
+  assets:
+    - assets/brand/formio_wordmark.svg
+    - assets/brand/formio_isotipo.svg
 
   # Tipografías empaquetadas: nada se descarga en runtime.
   fonts:
@@ -60,3 +71,29 @@ flutter:
           weight: 500
         - asset: assets/fonts/JetBrainsMono-700.ttf
           weight: 700
+
+# Ícono de la app (dart run flutter_launcher_icons). PNG generados por tool/brand/generate_brand.py.
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/brand/app_icon.png
+  min_sdk_android: 21
+  adaptive_icon_background: "#09090B"
+  adaptive_icon_foreground: assets/brand/app_icon_foreground.png
+  # Ícono temático de Android 13+.
+  adaptive_icon_monochrome: assets/brand/app_icon_monochrome.png
+
+# Splash nativo (dart run flutter_native_splash:create).
+flutter_native_splash:
+  android: true
+  ios: false
+  web: false
+  color: "#09090B"
+  image: assets/brand/splash.png
+  # Android 12+: el sistema solo muestra el ícono centrado (y una marca abajo).
+  android_12:
+    color: "#09090B"
+    image: assets/brand/splash_android12.png
+    icon_background_color: "#09090B"
+    branding: assets/brand/splash_branding.png
+  fullscreen: true

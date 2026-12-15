@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -95,7 +96,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.emoji_events_rounded, color: FormioColors.meals, size: 40),
+          icon: const Icon(Symbols.emoji_events_rounded, color: FormioColors.meals, size: 40),
           title: const Text('¡Sesión completada!'),
           content: Text(
             '${s.totalSeries} series · ${Fmt.integer(s.volumen)} kg de volumen'
@@ -145,7 +146,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           if (s.rutina.esDescanso) {
             return const AsyncStateView.empty(
               message: 'Hoy es día de descanso. Caminar un rato también suma.',
-              icon: Icons.self_improvement,
+              icon: Symbols.self_improvement_rounded,
             );
           }
           if (s.rutina.ejercicios.isEmpty) {
@@ -240,7 +241,7 @@ class _SessionHeaderState extends State<_SessionHeader> {
                 Text('Semana ${r.semana}${r.faseLabel != null ? ' · ${r.faseLabel}' : ''}',
                     style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
               const Spacer(),
-              Icon(Icons.timer_outlined,
+              Icon(Symbols.timer_rounded,
                   size: 16, color: s.started ? FormioColors.redHighlight : FormioColors.textDisabled),
               const SizedBox(width: 4),
               Text(
@@ -477,8 +478,8 @@ class _ExercisePageState extends ConsumerState<_ExercisePage> {
           children: [
             PillarChip(pillar: Pillar.training, label: e.prescripcion),
             if (e.pesoSugeridoKg != null && e.pesoSugeridoKg! > 0)
-              _InfoChip(Icons.fitness_center, 'sugerido ${Fmt.kgPrecise(e.pesoSugeridoKg)} kg'),
-            if (e.descansoSeg != null && !e.esCardio) _InfoChip(Icons.hourglass_bottom, '${e.descansoSeg} s descanso'),
+              _InfoChip(Symbols.fitness_center_rounded, 'sugerido ${Fmt.kgPrecise(e.pesoSugeridoKg)} kg'),
+            if (e.descansoSeg != null && !e.esCardio) _InfoChip(Symbols.hourglass_bottom_rounded, '${e.descansoSeg} s descanso'),
           ],
         ),
         if (e.indicacion != null && e.indicacion!.isNotEmpty) ...[
@@ -497,7 +498,7 @@ class _ExercisePageState extends ConsumerState<_ExercisePage> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.check_circle, size: 18, color: FormioColors.training),
+                const Icon(Symbols.check_circle_rounded, fill: 1, size: 18, color: FormioColors.training),
                 const SizedBox(width: FormioSpace.sm),
                 Text('Serie ${s.numeroSerie}', style: const TextStyle(color: FormioColors.textSecondary)),
                 const Spacer(),
@@ -510,7 +511,7 @@ class _ExercisePageState extends ConsumerState<_ExercisePage> {
           MetallicButton(
             key: const Key('session.start'),
             label: 'Comenzar sesión',
-            icon: Icons.play_arrow_rounded,
+            icon: Symbols.play_arrow_rounded,
             loading: widget.busy,
             onPressed: widget.onStart,
           )
@@ -550,7 +551,7 @@ class _ExercisePageState extends ConsumerState<_ExercisePage> {
           if (complete)
             OutlinedButton.icon(
               onPressed: widget.isLast ? null : widget.onNext,
-              icon: const Icon(Icons.check, color: FormioColors.training),
+              icon: const Icon(Symbols.check_rounded, color: FormioColors.training),
               label: Text(widget.isLast ? 'Último ejercicio: finalizá arriba' : 'Completo · siguiente'),
             ),
           if (complete) const SizedBox(height: FormioSpace.sm),
@@ -664,7 +665,7 @@ class _Stepper extends StatelessWidget {
           Text(label, style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
           Row(
             children: [
-              IconButton(onPressed: onMinus, icon: const Icon(Icons.remove)),
+              IconButton(onPressed: onMinus, icon: const Icon(Symbols.remove_rounded)),
               Expanded(
                 child: GestureDetector(
                   onTap: onTapValue,
@@ -674,7 +675,7 @@ class _Stepper extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(onPressed: onPlus, icon: const Icon(Icons.add)),
+              IconButton(onPressed: onPlus, icon: const Icon(Symbols.add_rounded)),
             ],
           ),
         ],

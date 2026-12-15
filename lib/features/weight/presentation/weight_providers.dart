@@ -7,19 +7,45 @@ import '../domain/weight.dart';
 
 final weightRepositoryProvider = Provider<WeightRepository>((ref) => WeightRepositoryImpl(ref.watch(apiClientProvider)));
 
-/// Rango del gráfico de peso, en días.
-class WeightRange extends Notifier<int> {
-  @override
-  int build() => 90;
-  void set(int days) => state = days;
+/// Filtro del gráfico de descenso. "Todo" arranca en el peso inicial (default
+/// de `/api/pesos/progreso`); el historial de pesajes pide hasta 10 años.
+enum WeightRange {
+  m1('1M', 30),
+  m3('3M', 90),
+  all('Todo', null);
+
+  const WeightRange(this.label, this.days);
+  final String label;
+  final int? days;
+
+  /// Días del historial de pesajes (`GET /api/pesos`).
+  int get historyDays => days ?? 3650;
 }
 
-final weightRangeProvider = NotifierProvider<WeightRange, int>(WeightRange.new);
+class WeightRangeNotifier extends Notifier<WeightRange> {
+  @override
+  WeightRange build() => WeightRange.m3;
+  void set(WeightRange r) => state = r;
+}
+
+final weightRangeProvider = NotifierProvider<WeightRangeNotifier, WeightRange>(WeightRangeNotifier.new);
 
 final weightOverviewProvider = FutureProvider<WeightOverview>((ref) {
-  final days = ref.watch(weightRangeProvider);
+  final range = ref.watch(weightRangeProvider);
   final now = DateTime.now();
-  return ref.watch(weightRepositoryProvider).overview(desde: now.subtract(Duration(days: days - 1)), hasta: now);
+  return ref
+      .watch(weightRepositoryProvider)
+      .overview(desde: now.subtract(Duration(days: range.historyDays - 1)), hasta: now);
+});
+
+/// Progreso del descenso para la card y el gráfico (`GET /api/pesos/progreso`).
+final weightProgressProvider = FutureProvider<ProgresoPeso>((ref) {
+  final range = ref.watch(weightRangeProvider);
+  final now = DateTime.now();
+  final days = range.days;
+  return ref
+      .watch(weightRepositoryProvider)
+      .progress(desde: days == null ? null : now.subtract(Duration(days: days - 1)), hasta: now);
 });
 
 final measurementsProvider = FutureProvider<List<Medicion>>((ref) => ref.watch(weightRepositoryProvider).measurements(

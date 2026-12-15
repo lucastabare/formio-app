@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Tokens de diseño "Carbon & Crimson". Única fuente de colores, tipografías,
 /// radios y espaciados de la app: ninguna pantalla define colores sueltos.
@@ -28,15 +29,51 @@ abstract final class FormioColors {
   static const training = Color(0xFFEF4444);
   static const weight = Color(0xFFE4E4E7);
   static const meals = Color(0xFFF59E0B);
+  static const treadmill = training;
+
+  /// Plata del wordmark.
+  static const silver = Color(0xFFE4E4E7);
 
   static const success = Color(0xFF22C55E);
 }
 
 /// Los tres pilares de Formio, con su color e ícono fijos.
+/// Set único de íconos: Material Symbols Rounded (fuente incluida en el
+/// paquete, sin descargas). Contorno por defecto y relleno (`fill: 1`) para el
+/// estado activo; ver [FormioIcon].
+abstract final class FormioIcons {
+  static const home = Symbols.home_rounded;
+  static const weight = Symbols.monitor_weight_rounded;
+  static const meals = Symbols.restaurant_rounded;
+  static const gym = Symbols.fitness_center_rounded;
+  static const treadmill = Symbols.directions_walk_rounded;
+  static const account = Symbols.person_rounded;
+  static const coach = Symbols.auto_awesome_rounded;
+  static const bell = Symbols.notifications_rounded;
+  static const measurements = Symbols.straighten_rounded;
+  static const history = Symbols.history_rounded;
+  static const burned = Symbols.local_fire_department_rounded;
+  static const streak = Symbols.local_fire_department_rounded;
+}
+
+/// Ícono del set con relleno opcional (Material Symbols es una fuente variable).
+class FormioIcon extends StatelessWidget {
+  const FormioIcon(this.icon, {super.key, this.filled = false, this.color, this.size});
+  final IconData icon;
+  final bool filled;
+  final Color? color;
+  final double? size;
+
+  @override
+  Widget build(BuildContext context) =>
+      Icon(icon, fill: filled ? 1 : 0, weight: filled ? 500 : 400, color: color, size: size);
+}
+
 enum Pillar {
-  training(FormioColors.training, Icons.fitness_center_rounded, 'Entrenamiento'),
-  weight(FormioColors.weight, Icons.monitor_weight_outlined, 'Peso y medidas'),
-  meals(FormioColors.meals, Icons.restaurant_rounded, 'Comidas');
+  training(FormioColors.training, FormioIcons.gym, 'Entrenamiento'),
+  weight(FormioColors.weight, FormioIcons.weight, 'Peso y medidas'),
+  meals(FormioColors.meals, FormioIcons.meals, 'Comidas'),
+  treadmill(FormioColors.treadmill, FormioIcons.treadmill, 'Cinta');
 
   const Pillar(this.color, this.icon, this.label);
   final Color color;
@@ -50,6 +87,11 @@ abstract final class FormioGradients {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [FormioColors.metal1, FormioColors.metal2, FormioColors.metal3],
+  );
+
+  /// El mismo degradado a lo largo (barras de progreso): del rojo profundo al brillante.
+  static const metallicHorizontal = LinearGradient(
+    colors: [FormioColors.metal3, FormioColors.metal2, FormioColors.metal1],
   );
 }
 

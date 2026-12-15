@@ -1,4 +1,5 @@
 import '../../../core/utils/json.dart';
+import '../../treadmill/domain/treadmill.dart';
 
 class TendenciaDia {
   const TendenciaDia({required this.fecha, this.pesoKg, this.mediaMovil7, this.kcal});
@@ -53,6 +54,8 @@ class Dashboard {
     this.progresoObjetivoPct,
     this.tendenciaSemanalKg,
     this.tendencia30Dias = const [],
+    this.kcalQuemadas,
+    this.cinta,
   });
 
   final DateTime fecha;
@@ -71,6 +74,12 @@ class Dashboard {
   final double? progresoObjetivoPct;
   final double? tendenciaSemanalKg;
   final List<TendenciaDia> tendencia30Dias;
+
+  /// Cinta + gym de hoy.
+  final double? kcalQuemadas;
+
+  /// Cinta en la daily (null si la API no la manda).
+  final CintaDashboard? cinta;
 
   /// Peso de hoy − último peso de un día anterior.
   double? get deltaVsAyer => _delta(1);
@@ -110,6 +119,8 @@ class Dashboard {
       tendenciaSemanalKg: asDouble(progreso['tendenciaSemanalKg']),
       tendencia30Dias: asJsonList(j['tendencia30Dias']).map(TendenciaDia.fromJson).toList()
         ..sort((a, b) => a.fecha.compareTo(b.fecha)),
+      kcalQuemadas: asDouble(asJson(hoy['kcalQuemadas'])['total']),
+      cinta: CintaDashboard.tryParse(hoy['cinta']),
     );
   }
 }

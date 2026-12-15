@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -47,6 +48,9 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   late Dia? _cardio = widget.initial.diaCardio ?? Dia.sabado;
   late String _horaGym = widget.initial.horaGym ?? '19:00';
   late String _horaPeso = widget.initial.horaLimitePeso ?? '10:00';
+  late bool _tieneCinta = widget.initial.tieneCinta;
+  late final Set<Dia> _diasDaily = {...widget.initial.diasDaily};
+  late String _horaDaily = widget.initial.horaDaily;
   bool _saving = false;
   String? _error;
 
@@ -90,6 +94,9 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
       horaGym: _horaGym,
       diaCardio: _cardio,
       horaLimitePeso: _horaPeso,
+      tieneCinta: _tieneCinta,
+      diasDaily: Dia.values.where(_diasDaily.contains).toList(),
+      horaDaily: _horaDaily,
     );
     setState(() {
       _saving = true;
@@ -233,6 +240,37 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
             value: _horaPeso,
             onTap: () => _pickTime(_horaPeso, (v) => setState(() => _horaPeso = v)),
           ),
+          const SectionTitle('Cinta en la daily'),
+          SwitchListTile(
+            key: const Key('profile.tieneCinta'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Tengo cinta en casa'),
+            subtitle: const Text('Aviso 5 min antes de la daily con el objetivo del día',
+                style: TextStyle(color: FormioColors.textSecondary, fontSize: 12)),
+            value: _tieneCinta,
+            onChanged: (v) => setState(() => _tieneCinta = v),
+          ),
+          if (_tieneCinta) ...[
+            Wrap(
+              spacing: FormioSpace.xs,
+              children: [
+                for (final d in Dia.values)
+                  FilterChip(
+                    key: Key('profile.daily.${d.name}'),
+                    label: Text(d.corto),
+                    selected: _diasDaily.contains(d),
+                    selectedColor: FormioColors.treadmill.withValues(alpha: 0.2),
+                    onSelected: (on) => setState(() => on ? _diasDaily.add(d) : _diasDaily.remove(d)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: FormioSpace.md),
+            _TimeField(
+              label: 'Hora de la daily',
+              value: _horaDaily,
+              onTap: () => _pickTime(_horaDaily, (v) => setState(() => _horaDaily = v)),
+            ),
+          ],
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: FormioSpace.md),
@@ -258,7 +296,7 @@ class _TimeField extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(FormioRadii.md),
         child: InputDecorator(
-          decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Icons.schedule, size: 18)),
+          decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Symbols.schedule_rounded, size: 18)),
           child: Text(value, style: FormioText.mono(size: 16)),
         ),
       );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/router/routes.dart';
@@ -11,6 +12,7 @@ import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/formio_widgets.dart';
 import '../domain/meals.dart';
 import 'meals_providers.dart';
+import 'calories_history_tab.dart';
 
 /// Abre el alta de comida para [fecha] (o agrega ítems a [comida]).
 void openAddMeal(
@@ -29,8 +31,26 @@ void openAddMeal(
   context.push(Uri(path: Routes.mealsAdd, queryParameters: q).toString(), extra: items);
 }
 
-class MealsScreen extends ConsumerWidget {
-  const MealsScreen({super.key});
+/// Pestañas "Día" (comidas del día) e "Historial" (calorías por día).
+class MealsScreen extends StatelessWidget {
+  const MealsScreen({super.key, this.initialTab = 0});
+  final int initialTab;
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+        length: 2,
+        initialIndex: initialTab,
+        child: const Column(
+          children: [
+            TabBar(tabs: [Tab(text: 'Día'), Tab(key: Key('meals.historyTab'), text: 'Historial')]),
+            Expanded(child: TabBarView(children: [MealsDayTab(), CaloriesHistoryTab()])),
+          ],
+        ),
+      );
+}
+
+class MealsDayTab extends ConsumerWidget {
+  const MealsDayTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -61,7 +81,7 @@ class MealsScreen extends ConsumerWidget {
                 const SizedBox(height: FormioSpace.md),
                 MetallicButton(
                   key: const Key('meals.add'),
-                  icon: Icons.add,
+                  icon: Symbols.add_rounded,
                   label: 'Agregar comida',
                   onPressed: () => openAddMeal(context, fecha: fecha),
                 ),
@@ -73,7 +93,7 @@ class MealsScreen extends ConsumerWidget {
                   data: (list) => list.isEmpty
                       ? AsyncStateView.empty(
                           message: isToday ? 'Todavía no registraste comidas hoy.' : 'Sin comidas este día.',
-                          icon: Icons.restaurant_outlined,
+                          icon: Symbols.restaurant_rounded,
                         )
                       : Column(
                           children: [
@@ -109,7 +129,7 @@ class _DayNavigator extends ConsumerWidget {
         children: [
           IconButton(
             key: const Key('meals.prevDay'),
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(Symbols.chevron_left_rounded),
             onPressed: () => n.shift(-1),
           ),
           Expanded(
@@ -133,7 +153,7 @@ class _DayNavigator extends ConsumerWidget {
           ),
           IconButton(
             key: const Key('meals.nextDay'),
-            icon: const Icon(Icons.chevron_right),
+            icon: const Icon(Symbols.chevron_right_rounded),
             onPressed: isToday ? null : () => n.shift(1),
           ),
         ],
@@ -307,7 +327,7 @@ class _MealCard extends ConsumerWidget {
                 color: FormioColors.redDeep,
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.only(right: FormioSpace.lg),
-                child: const Icon(Icons.delete_outline),
+                child: const Icon(Symbols.delete_rounded),
               ),
               confirmDismiss: (_) async {
                 await _run(context, () => actions.removeItem(c, i));
@@ -332,7 +352,7 @@ class _MealCard extends ConsumerWidget {
                     if (i.origen == 'ia')
                       const Padding(
                         padding: EdgeInsets.only(right: 6),
-                        child: Icon(Icons.auto_awesome, size: 14, color: FormioColors.textDisabled),
+                        child: Icon(Symbols.auto_awesome_rounded, size: 14, color: FormioColors.textDisabled),
                       ),
                     Text(Fmt.integer(i.kcal), style: FormioText.mono(size: 13)),
                   ],

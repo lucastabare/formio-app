@@ -29,6 +29,33 @@ class FakeWeightRepository implements WeightRepository {
 
   @override
   Future<WeightOverview> overview({DateTime? desde, DateTime? hasta}) async => data;
+
+  /// `desde` de cada pedido de progreso (null = desde el peso inicial).
+  final progressRequests = <DateTime?>[];
+
+  @override
+  Future<ProgresoPeso> progress({DateTime? desde, DateTime? hasta}) async {
+    progressRequests.add(desde);
+    return ProgresoPeso.fromJson({
+      'desde': '2026-11-01',
+      'hasta': '2026-12-13',
+      'serie': [
+        {'fecha': '2026-11-01', 'pesoKg': 110, 'mediaMovil7': 110},
+        {'fecha': '2026-11-02', 'pesoKg': null, 'mediaMovil7': 110},
+        {'fecha': '2026-12-13', 'pesoKg': 105.2, 'mediaMovil7': 105.6},
+      ],
+      'pesoInicialKg': 110,
+      'fechaPesoInicial': '2026-11-01',
+      'origenPesoInicial': 'primerPesaje',
+      'pesoActualKg': 105.2,
+      'pesoObjetivoKg': 85,
+      'kgBajados': 4.8,
+      'kgParaObjetivo': 20.2,
+      'progresoObjetivoPct': 19.2,
+      'ritmoSemanalKg': -0.6,
+      'fechaEstimadaObjetivo': '2027-08-20',
+    });
+  }
   @override
   Future<Pesaje> add({required double pesoKg, DateTime? fechaHora, String? nota}) async {
     added.add(pesoKg);
@@ -64,6 +91,24 @@ Dashboard sampleDashboard() => Dashboard.fromJson({
         'rutina': {'tipoDia': 'fuerza', 'codigo': 'A', 'nombre': 'Cuerpo completo A', 'completada': false},
         'racha': {'actual': 4, 'mejor': 6},
         'notificacionesNoLeidas': 2,
+        'kcalQuemadas': {'cinta': 95.4, 'gym': 0, 'total': 95.4},
+        'cinta': {
+          'tieneCinta': true,
+          'esDiaDaily': true,
+          'horaDaily': '09:30:00',
+          'objetivo': {
+            'nivel': 2,
+            'minutos': 20,
+            'velocidadMinKmh': 3.2,
+            'velocidadMaxKmh': 3.2,
+            'inclinacionMinPct': 1,
+            'inclinacionMaxPct': 1,
+            'kcalEstimadas': 104.5,
+          },
+          'minutosHechos': 0,
+          'kcal': 0,
+          'cumplido': false,
+        },
       },
       'progreso': {'kgBajados': 5.2, 'kgParaObjetivo': 19.8, 'progresoObjetivoPct': 20.8, 'tendenciaSemanalKg': -0.6},
       'tendencia30Dias': [
@@ -141,6 +186,51 @@ void main() {
     expect(find.byKey(const Key('home.startRoutine')), findsOneWidget);
     expect(find.textContaining('mejor 6'), findsOneWidget);
     expect(find.byKey(const Key('home.register')), findsOneWidget);
+    // Cinta en la daily: objetivo de hoy y "Empezar".
+    expect(find.byKey(const Key('home.treadmill')), findsOneWidget);
+    expect(find.text('09:30'), findsOneWidget);
+    expect(find.text('3,2 km/h', findRichText: true), findsOneWidget);
+    expect(find.byKey(const Key('home.treadmillStart')), findsOneWidget);
+  });
+
+  test('ProgresoPeso: serie con días sin pesaje y peso inicial', () {
+    final p = ProgresoPeso.fromJson({
+      'serie': [
+        {'fecha': '2026-12-02', 'pesoKg': null, 'mediaMovil7': 105},
+        {'fecha': '2026-12-01', 'pesoKg': 105, 'mediaMovil7': 105},
+      ],
+      'pesoInicialKg': 112,
+      'fechaPesoInicial': '2026-09-01',
+      'origenPesoInicial': 'manual',
+      'ritmoSemanalKg': -0.7,
+    });
+    expect(p.serie.first.fecha, DateTime(2026, 12, 1));
+    expect(p.serie.last.pesoKg, isNull);
+    expect(p.fechaPesoInicial, DateTime(2026, 9, 1));
+    expect(p.ritmoSemanalKg, -0.7);
+  });
+
+  testWidgets('Peso: card de progreso y filtros 1M / 3M / Todo', (tester) async {
+    final repo = FakeWeightRepository();
+    await pumpScreen(tester, const WeightScreen(), overrides: [weightRepositoryProvider.overrideWithValue(repo)]);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('weight.progress')), findsOneWidget);
+    expect(find.text('110,0 kg', findRichText: true), findsOneWidget); // inicial
+    expect(find.text('85,0 kg', findRichText: true), findsOneWidget); // objetivo
+    expect(find.text('19 % del objetivo'), findsOneWidget);
+    expect(find.text('−0,6 kg/sem', findRichText: true), findsOneWidget);
+    expect(find.byKey(const Key('weight.chart')), findsOneWidget);
+
+    // 3M por defecto; "Todo" pide sin `desde` (arranca en el peso inicial).
+    expect(repo.progressRequests.single, isNotNull);
+    await tester.tap(find.text('Todo'));
+    await tester.pumpAndSettle();
+    expect(repo.progressRequests.last, isNull);
+    await tester.tap(find.text('1M'));
+    await tester.pumpAndSettle();
+    final d = repo.progressRequests.last!;
+    expect(DateTime.now().difference(d).inDays, 29);
   });
 
   testWidgets('pantalla Peso: carga rápida con el teclado guarda el valor', (tester) async {
@@ -149,7 +239,7 @@ void main() {
       weightRepositoryProvider.overrideWithValue(repo),
     ]);
     await tester.pumpAndSettle();
-    expect(find.text('Historial'), findsOneWidget);
+    expect(find.byKey(const Key('weight.progress')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('weight.quickAdd')));
     await tester.pumpAndSettle();
