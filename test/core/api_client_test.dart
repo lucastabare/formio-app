@@ -56,7 +56,10 @@ void main() {
     });
     expect(t?.accessToken, 'aaa');
     expect(t?.refreshToken, 'rrr');
+    expect(t?.mustChangePassword, isFalse);
     expect(parseAuthTokens({'success': true, 'data': null}), isNull);
+    final temporal = parseAuthTokens({'accessToken': 'a', 'refreshToken': 'r', 'debeCambiarPassword': true});
+    expect(temporal?.mustChangePassword, isTrue);
   });
 
   group('json', () {

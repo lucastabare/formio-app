@@ -30,6 +30,7 @@ Preparación:
 
 class FakeCoachRepository implements CoachRepository {
   bool fail = false;
+  bool limit = false;
   bool withRecipe = true;
   final sent = <(String, String?)>[];
 
@@ -42,6 +43,9 @@ class FakeCoachRepository implements CoachRepository {
     sent.add((texto, conversacionId));
     if (fail) {
       throw const ApiException(code: 'IA_NO_DISPONIBLE', message: 'IA caída', statusCode: 503);
+    }
+    if (limit) {
+      throw const ApiException(code: 'LIMITE_COACH', message: 'Límite diario', statusCode: 429);
     }
     return RespuestaCoach.fromJson({
       'conversacionId': 'c1',
@@ -113,6 +117,21 @@ void main() {
 
     expect(find.byKey(const Key('coach.error')), findsOneWidget);
     expect(find.text('hola'), findsOneWidget); // vuelve al input, no queda como mensaje
+  });
+
+  testWidgets('429 LIMITE_COACH: muestra el límite del día sin perder lo escrito', (tester) async {
+    final repo = FakeCoachRepository()..limit = true;
+    await pumpScreen(tester, const CoachScreen(),
+        scaffold: false, overrides: [coachRepositoryProvider.overrideWithValue(repo)]);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('coach.input')), '¿Qué desayuno mañana?');
+    await tester.tap(find.byKey(const Key('coach.send')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Llegaste al límite de mensajes de hoy. Mañana seguimos.'), findsOneWidget);
+    expect(find.text('¿Qué desayuno mañana?'), findsOneWidget);
+    expect(repo.sent, hasLength(1));
   });
 
   testWidgets('respuesta sin campo receta: solo texto, sin card', (tester) async {

@@ -57,6 +57,7 @@ class GymPlanTab extends ConsumerWidget {
           if (plan.value == null && plan.hasValue)
             _NoPlanCard()
           else ...[
+            if (today.value?.plan case final p?) ...[_PlanHeader(p), const SizedBox(height: FormioSpace.gap)],
             today.when(
               loading: () => const SizedBox(height: 120, child: AsyncStateView.loading()),
               error: (e, _) => AsyncStateView.error(message: '$e', onRetry: () => ref.invalidate(todayRoutineProvider)),
@@ -147,6 +148,38 @@ class _NoPlanCardState extends ConsumerState<_NoPlanCard> {
   }
 }
 
+/// Nombre del plan activo y "Semana X de N" (el plan asignado por el profe, o
+/// el generado automático).
+class _PlanHeader extends StatelessWidget {
+  const _PlanHeader(this.plan);
+  final PlanVigente plan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      key: const Key('gym.planHeader'),
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(plan.nombre, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 2),
+              Text(plan.semanaLabel,
+                  style: const TextStyle(fontFamily: FormioFonts.mono, fontSize: 13, color: FormioColors.textSecondary)),
+            ],
+          ),
+        ),
+        if (plan.terminado) ...[
+          const SizedBox(width: FormioSpace.sm),
+          const PillarChip(pillar: Pillar.training, label: 'Terminado'),
+        ],
+      ],
+    );
+  }
+}
+
 class _TodayCard extends StatelessWidget {
   const _TodayCard(this.r);
   final RutinaDelDia r;
@@ -163,9 +196,9 @@ class _TodayCard extends StatelessWidget {
               const PillarChip(pillar: Pillar.training, label: 'Hoy'),
               const SizedBox(width: FormioSpace.sm),
               Expanded(
-                child: r.semana == null
+                child: _subtitulo(r) == null
                     ? const SizedBox.shrink()
-                    : Text('Semana ${r.semana}${r.faseLabel != null ? ' · ${r.faseLabel}' : ''}',
+                    : Text(_subtitulo(r)!,
                         textAlign: TextAlign.right,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -194,6 +227,13 @@ class _TodayCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// La semana ya está en el encabezado del plan; si no vino `plan`, se muestra acá como antes.
+String? _subtitulo(RutinaDelDia r) {
+  if (r.plan != null) return r.faseLabel;
+  if (r.semana == null) return null;
+  return 'Semana ${r.semana}${r.faseLabel != null ? ' · ${r.faseLabel}' : ''}';
 }
 
 class _StreakCard extends StatelessWidget {

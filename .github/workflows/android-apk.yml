@@ -99,6 +99,64 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # Publicación en https://formio.canchayasoft.com/descargar (nginx sirve /opt/formio/descargas/formio.apk).
+      # Se sube con otro nombre y se renombra en el VPS: nunca se sirve un APK a medio copiar.
+      - name: Verificar secrets del VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          missing=0
+          for v in VPS_HOST VPS_PORT VPS_USER VPS_SSH_KEY; do
+            if [ -z "${!v}" ]; then echo "::error::Falta el secret $v (el APK quedó como artifact, pero no se publicó en /descargar)"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Preparar el APK para /descargar
+        run: |
+          mkdir -p dist/descarga
+          cp "dist/formio-${{ steps.version.outputs.name }}-${{ github.run_number }}.apk" dist/descarga/formio.apk.subiendo
+
+      - name: Crear la carpeta de descargas en el VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -eu
+            mkdir -p /opt/formio/descargas
+            chmod 755 /opt/formio/descargas
+
+      - name: Copiar el APK al VPS
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: dist/descarga/formio.apk.subiendo
+          target: /opt/formio/descargas
+          strip_components: 2
+
+      - name: Publicar en /descargar
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -eu
+            cd /opt/formio/descargas
+            test -s formio.apk.subiendo
+            chmod 644 formio.apk.subiendo
+            mv -f formio.apk.subiendo formio.apk
+            ls -l formio.apk
+
       - name: Limpiar keystore
         if: always()
         run: rm -f android/app/upload-keystore.jks android/key.properties

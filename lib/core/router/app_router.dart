@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/account/presentation/account_screen.dart';
 import '../../features/account/presentation/profile_edit_screen.dart';
+import '../../features/auth/presentation/change_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/session_controller.dart';
 import '../../features/coach/presentation/coach_screen.dart';
@@ -58,7 +59,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       if (status == SessionStatus.unknown) return loc == Routes.splash ? null : Routes.splash;
       if (status == SessionStatus.unauthenticated) return loc == Routes.login ? null : Routes.login;
-      if (loc == Routes.login || loc == Routes.splash) {
+      // Contraseña temporal: no se puede usar la app hasta cambiarla.
+      if (status == SessionStatus.mustChangePassword) return loc == Routes.changePassword ? null : Routes.changePassword;
+      if (loc == Routes.login || loc == Routes.splash || loc == Routes.changePassword) {
         final pending = ref.read(pendingDeepLinkProvider);
         if (pending != null) {
           Future.microtask(() => ref.read(pendingDeepLinkProvider.notifier).set(null));
@@ -71,6 +74,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const _SplashScreen()),
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: Routes.changePassword, builder: (_, _) => const ChangePasswordScreen()),
       ...rootRoutes,
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell),

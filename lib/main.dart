@@ -27,6 +27,12 @@ Future<void> main() async {
     sessionExpiredCallbackProvider.overrideWith(
       (ref) => () => ref.read(sessionControllerProvider.notifier).expire(),
     ),
+    sessionDeactivatedCallbackProvider.overrideWith(
+      (ref) => () => ref.read(sessionControllerProvider.notifier).deactivated(),
+    ),
+    passwordChangeRequiredCallbackProvider.overrideWith(
+      (ref) => () => ref.read(sessionControllerProvider.notifier).requirePasswordChange(),
+    ),
   ]);
 
   // Notificaciones: tocar una abre su pantalla (con la app viva o cerrada).

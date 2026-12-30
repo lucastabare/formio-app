@@ -98,13 +98,20 @@ class CoachController extends AsyncNotifier<CoachState> {
       state = AsyncData(s.copyWith(
         sending: false,
         mensajes: s.mensajes.where((m) => m.id != local.id).toList(),
-        error: e.isAiUnavailable || e.statusCode == 503
-            ? 'El coach no está disponible ahora. Probá en un rato.'
-            : e.userMessage,
+        error: coachErrorMessage(e),
       ));
       return false;
     }
   }
+}
+
+/// Mensaje del límite diario de mensajes (429 `LIMITE_COACH`).
+const kMensajeLimiteCoach = 'Llegaste al límite de mensajes de hoy. Mañana seguimos.';
+
+String coachErrorMessage(ApiException e) {
+  if (e.code == 'LIMITE_COACH') return kMensajeLimiteCoach;
+  if (e.isAiUnavailable || e.statusCode == 503) return 'El coach no está disponible ahora. Probá en un rato.';
+  return e.userMessage;
 }
 
 final coachControllerProvider = AsyncNotifierProvider<CoachController, CoachState>(CoachController.new);

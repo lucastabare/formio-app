@@ -24,11 +24,21 @@ class _FakeAdapter implements HttpClientAdapter {
   _FakeAdapter(this.validToken);
   String validToken;
   bool badApiKey = false;
+
+  /// Respuesta fija de error (status y code) en lugar de la lógica por token.
+  (int, String)? fixedError;
   final requests = <RequestOptions>[];
 
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     requests.add(options);
+    if (fixedError case (final status, final code)) {
+      return ResponseBody.fromString(
+        jsonEncode({'success': false, 'error': {'code': code, 'message': 'x'}}),
+        status,
+        headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+      );
+    }
     final ok = !badApiKey && options.headers['Authorization'] == 'Bearer $validToken';
     final body = ok
         ? {'success': true, 'data': {'ok': true}}
@@ -50,8 +60,10 @@ void main() {
   late Dio dio;
   late int refreshCalls;
   late bool expired;
+  late bool deactivated;
+  late bool mustChange;
 
-  Dio build({AuthTokens? Function(String rt)? refresh, bool refreshThrows = false}) {
+  Dio build({AuthTokens? Function(String rt)? refresh, bool refreshThrows = false, Object? refreshError}) {
     final retry = Dio()..httpClientAdapter = adapter;
     final d = Dio()..httpClientAdapter = adapter;
     d.interceptors.add(AuthInterceptor(
@@ -59,8 +71,11 @@ void main() {
       storage: storage,
       retryClient: retry,
       onSessionExpired: () => expired = true,
+      onDeactivated: () => deactivated = true,
+      onPasswordChangeRequired: () => mustChange = true,
       refresher: (rt) async {
         refreshCalls++;
+        if (refreshError != null) throw refreshError;
         if (refreshThrows) throw Exception('sin red');
         return refresh?.call(rt);
       },
@@ -73,6 +88,8 @@ void main() {
     adapter = _FakeAdapter('a1');
     refreshCalls = 0;
     expired = false;
+    deactivated = false;
+    mustChange = false;
   });
 
   test('manda X-Api-Key y Bearer', () async {
@@ -133,5 +150,32 @@ void main() {
     await expectLater(dio.get<dynamic>('http://x/api/1'), throwsA(isA<DioException>()));
     expect(storage.tokens, isNull);
     expect(expired, isTrue);
+  });
+
+  test('401 USUARIO_DESACTIVADO: no renueva, borra los tokens y avisa', () async {
+    adapter.fixedError = (401, kUsuarioDesactivado);
+    dio = build(refresh: (_) => const AuthTokens(accessToken: 'z', refreshToken: 'z'));
+    await expectLater(dio.get<dynamic>('http://x/api/1'), throwsA(isA<DioException>()));
+    expect(refreshCalls, 0);
+    expect(storage.tokens, isNull);
+    expect(deactivated, isTrue);
+    expect(expired, isFalse);
+  });
+
+  test('si el refresh dice que el usuario está desactivado, borra los tokens y avisa', () async {
+    adapter.validToken = 'nunca';
+    dio = build(refreshError: const UserDeactivatedException());
+    await expectLater(dio.get<dynamic>('http://x/api/1'), throwsA(isA<DioException>()));
+    expect(storage.tokens, isNull);
+    expect(deactivated, isTrue);
+  });
+
+  test('403 DEBE_CAMBIAR_PASSWORD: avisa sin renovar ni borrar los tokens', () async {
+    adapter.fixedError = (403, kDebeCambiarPassword);
+    dio = build(refresh: (_) => const AuthTokens(accessToken: 'z', refreshToken: 'z'));
+    await expectLater(dio.get<dynamic>('http://x/api/1'), throwsA(isA<DioException>()));
+    expect(refreshCalls, 0);
+    expect(storage.tokens, isNotNull);
+    expect(mustChange, isTrue);
   });
 }

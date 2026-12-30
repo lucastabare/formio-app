@@ -88,6 +88,14 @@ Map<String, dynamic> _rutinaSample(DateTime fecha, {String codigo = 'A', String?
       'semana': 12,
       'fase': 'progresion',
       'rutina': {'codigo': codigo, 'nombre': 'Cuerpo completo $codigo · tren inferior y empuje'},
+      'plan': {
+        'id': 'p1',
+        'nombre': 'Recomposición inicial de bajo impacto para principiantes con poco tiempo',
+        'origen': 'asignado',
+        'semanaVigente': 12,
+        'cantidadSemanas': 12,
+        'terminado': true,
+      },
       'ejercicios': [
         {
           'rutinaEjercicioId': 're1',

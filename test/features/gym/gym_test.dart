@@ -10,7 +10,16 @@ import 'package:formio/features/gym/presentation/session_screen.dart';
 
 import '../../helpers/pump.dart';
 
-Map<String, dynamic> rutinaJson({String? sesionId}) => {
+const planAsignado = {
+  'id': 'p1',
+  'nombre': 'Inicial bajo impacto',
+  'origen': 'asignado',
+  'semanaVigente': 3,
+  'cantidadSemanas': 8,
+  'terminado': false,
+};
+
+Map<String, dynamic> rutinaJson({String? sesionId, Map<String, dynamic>? plan}) => {
       'fecha': apiDate(DateTime.now()),
       'tipoDia': 'fuerza',
       'semana': 3,
@@ -33,11 +42,13 @@ Map<String, dynamic> rutinaJson({String? sesionId}) => {
         {'rutinaEjercicioId': 're3', 'clave': 'caminata', 'nombre': 'Caminata inclinada', 'tipo': 'cardio', 'duracionMin': 15},
       ],
       'sesionId': ?sesionId,
+      'plan': ?plan,
     };
 
 class FakeGymRepository implements GymRepository {
-  FakeGymRepository({this.withPlan = false});
+  FakeGymRepository({this.withPlan = false, this.planVigente});
   final bool withPlan;
+  final Map<String, dynamic>? planVigente;
   Sesion? current;
   final sets = <({String re, double? peso, int? reps, int? dur})>[];
   bool finished = false;
@@ -45,7 +56,7 @@ class FakeGymRepository implements GymRepository {
   @override
   Future<RutinaDelDia> routineOfDay([DateTime? fecha]) async {
     routineCalls++;
-    return RutinaDelDia.fromJson(rutinaJson(sesionId: current?.id));
+    return RutinaDelDia.fromJson(rutinaJson(sesionId: current?.id, plan: planVigente));
   }
 
   int weekPlanCalls = 0;
@@ -146,6 +157,19 @@ void main() {
       expect(r.ejercicios[0].prescripcion, '3 × 10–12');
       expect(r.ejercicios[1].prescripcion, '3 × 30 s');
       expect(r.ejercicios[2].prescripcion, '15 min');
+      expect(r.plan, isNull);
+    });
+
+    test('plan vigente de rutina-del-dia: "Semana X de N"', () {
+      final asignado = RutinaDelDia.fromJson(rutinaJson(plan: planAsignado)).plan!;
+      expect(asignado.nombre, 'Inicial bajo impacto');
+      expect(asignado.semanaLabel, 'Semana 3 de 8');
+      final generado = PlanVigente.fromJson({'nombre': 'Plan automático', 'origen': 'generado', 'semanaVigente': 12, 'cantidadSemanas': null})!;
+      expect(generado.semanaLabel, 'Semana 12');
+      final terminado = PlanVigente.fromJson({...planAsignado, 'semanaVigente': 10, 'terminado': true})!;
+      expect(terminado.semanaLabel, 'Semana 8 de 8');
+      expect(terminado.terminado, isTrue);
+      expect(PlanVigente.fromJson(null), isNull);
     });
 
     test('Ejercicio: instrucciones en español (lista o texto) e imágenes públicas', () {
@@ -250,6 +274,20 @@ void main() {
     expect(find.text('Plan semanal'), findsOneWidget);
     expect(find.text('A'), findsWidgets);
     expect(find.text('Mejor 5'), findsOneWidget);
+  });
+
+  testWidgets('con plan asignado muestra su nombre y la semana', (tester) async {
+    await pumpScreen(tester, const GymScreen(), overrides: [
+      gymRepositoryProvider.overrideWithValue(FakeGymRepository(withPlan: true, planVigente: {...planAsignado, 'terminado': true})),
+    ]);
+    await tester.pumpAndSettle();
+    final header = find.byKey(const Key('gym.planHeader'));
+    expect(find.descendant(of: header, matching: find.text('Inicial bajo impacto')), findsOneWidget);
+    expect(find.descendant(of: header, matching: find.text('Semana 3 de 8')), findsOneWidget);
+    expect(find.descendant(of: header, matching: find.text('Terminado')), findsOneWidget);
+    // La semana ya está arriba: la card de hoy muestra solo la fase.
+    expect(find.text('Progresión'), findsOneWidget);
+    expect(find.textContaining('Semana 3 ·'), findsNothing);
   });
 
   testWidgets('sin plan ofrece generarlo', (tester) async {

@@ -27,11 +27,13 @@ Dio createPublicDio() {
 
 /// `POST /api/auth/refresh` → tokens nuevos (rota el refresh).
 /// null si el servidor lo rechazó (401: REFRESH_INVALIDO / REFRESH_REUTILIZADO).
+/// Lanza [UserDeactivatedException] si el usuario fue desactivado.
 Future<AuthTokens?> refreshTokens(Dio publicDio, String refreshToken) async {
   try {
     final res = await publicDio.post<dynamic>('/api/auth/refresh', data: {'refreshToken': refreshToken});
     return parseAuthTokens(res.data);
   } on DioException catch (e) {
+    if (errorCodeOf(e) == kUsuarioDesactivado) throw const UserDeactivatedException();
     final status = e.response?.statusCode;
     if (status == 401 || status == 400 || status == 403) return null;
     rethrow;
@@ -45,11 +47,16 @@ AuthTokens? parseAuthTokens(dynamic body) {
   final access = asString(j['accessToken']);
   final refresh = asString(j['refreshToken']);
   if (access == null || refresh == null) return null;
-  return AuthTokens(accessToken: access, refreshToken: refresh);
+  return AuthTokens(accessToken: access, refreshToken: refresh, mustChangePassword: j['debeCambiarPassword'] == true);
 }
 
 /// Cliente autenticado: X-Api-Key + Bearer, con refresh automático.
-Dio createAuthedDio({required TokenStorage storage, void Function()? onSessionExpired}) {
+Dio createAuthedDio({
+  required TokenStorage storage,
+  void Function()? onSessionExpired,
+  void Function()? onDeactivated,
+  void Function()? onPasswordChangeRequired,
+}) {
   final publicDio = createPublicDio();
   final dio = Dio(formioBaseOptions());
   dio.interceptors.add(AuthInterceptor(
@@ -58,6 +65,8 @@ Dio createAuthedDio({required TokenStorage storage, void Function()? onSessionEx
     refresher: (rt) => refreshTokens(publicDio, rt),
     retryClient: Dio(formioBaseOptions()),
     onSessionExpired: onSessionExpired,
+    onDeactivated: onDeactivated,
+    onPasswordChangeRequired: onPasswordChangeRequired,
   ));
   return dio;
 }

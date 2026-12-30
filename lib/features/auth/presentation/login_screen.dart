@@ -51,6 +51,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final notice = ref.watch(sessionNoticeProvider);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -70,6 +71,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     style: text.bodyMedium?.copyWith(color: FormioColors.textSecondary),
                   ),
                   const SizedBox(height: FormioSpace.xxl),
+                  if (notice != null && _error == null) ...[
+                    FormioCard(
+                      key: const Key('login.notice'),
+                      accent: FormioColors.red,
+                      child: Text(notice, style: const TextStyle(color: FormioColors.textPrimary)),
+                    ),
+                    const SizedBox(height: FormioSpace.lg),
+                  ],
                   TextFormField(
                     key: const Key('login.email'),
                     controller: _email,

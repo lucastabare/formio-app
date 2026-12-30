@@ -18,7 +18,9 @@ void callbackDispatcher() {
     WidgetsFlutterBinding.ensureInitialized();
     if (!Env.isConfigured) return true;
     final storage = TokenStorage();
-    if (await storage.read() == null) return true; // sin sesión: nada que hacer
+    final tokens = await storage.read();
+    // Sin sesión, o con la contraseña temporal (la API rechaza todo hasta cambiarla): nada que hacer.
+    if (tokens == null || tokens.mustChangePassword) return true;
     try {
       final sync = ReminderSync(
         api: ApiClient(createAuthedDio(storage: storage)),
@@ -27,6 +29,10 @@ void callbackDispatcher() {
       );
       await sync.run();
       return true;
+    } on ApiException catch (e) {
+      // Usuario desactivado o contraseña reseteada: reintentar no sirve; la app lo resuelve al abrirse.
+      if (e.code == 'USUARIO_DESACTIVADO' || e.code == 'DEBE_CAMBIAR_PASSWORD') return true;
+      return false;
     } catch (_) {
       return false; // WorkManager reintenta con backoff
     }

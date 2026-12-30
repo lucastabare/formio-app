@@ -81,6 +81,40 @@ class EjercicioPrescrito {
   }
 }
 
+/// `plan` de `rutina-del-dia`: el plan activo (asignado por el profe o el
+/// generado automático) con la semana vigente.
+class PlanVigente {
+  const PlanVigente({required this.nombre, required this.semanaVigente, this.origen, this.cantidadSemanas, this.terminado = false});
+
+  final String nombre;
+  final String? origen;
+  final int semanaVigente;
+
+  /// null en el plan generado (no tiene un final fijo).
+  final int? cantidadSemanas;
+
+  /// Pasó la última semana: se repite la última.
+  final bool terminado;
+
+  String get semanaLabel =>
+      cantidadSemanas == null ? 'Semana $semanaVigente' : 'Semana ${semanaVigente.clamp(1, cantidadSemanas!)} de $cantidadSemanas';
+
+  static PlanVigente? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final j = asJson(raw);
+    final semana = asInt(j['semanaVigente']);
+    final nombre = asString(j['nombre']);
+    if (semana == null || nombre == null || nombre.isEmpty) return null;
+    return PlanVigente(
+      nombre: nombre,
+      origen: asString(j['origen']),
+      semanaVigente: semana,
+      cantidadSemanas: asInt(j['cantidadSemanas']),
+      terminado: j['terminado'] == true,
+    );
+  }
+}
+
 /// `GET /api/plan/rutina-del-dia`.
 class RutinaDelDia {
   const RutinaDelDia({
@@ -92,6 +126,7 @@ class RutinaDelDia {
     this.nombre,
     this.ejercicios = const [],
     this.sesionId,
+    this.plan,
   });
 
   final DateTime fecha;
@@ -106,6 +141,7 @@ class RutinaDelDia {
   final String? nombre;
   final List<EjercicioPrescrito> ejercicios;
   final String? sesionId;
+  final PlanVigente? plan;
 
   bool get esDescanso => tipoDia == 'descanso';
 
@@ -132,6 +168,7 @@ class RutinaDelDia {
       nombre: asString(r['nombre']),
       ejercicios: asJsonList(j['ejercicios']).map(EjercicioPrescrito.fromJson).toList(),
       sesionId: asString(j['sesionId']),
+      plan: PlanVigente.fromJson(j['plan']),
     );
   }
 }
