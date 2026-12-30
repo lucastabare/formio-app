@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -25,7 +25,8 @@ class TreadmillHistoryTab extends ConsumerWidget {
         await ref.read(treadmillHistoryProvider.future);
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(FormioSpace.lg, FormioSpace.lg, FormioSpace.lg, 96),
+        key: const Key('treadmill.list'),
+        padding: kPagePadding,
         children: [
           if (today.value case final t?) _TodayCard(t),
           const SizedBox(height: FormioSpace.md),
@@ -76,7 +77,7 @@ class _TodayCard extends StatelessWidget {
           const SizedBox(height: FormioSpace.md),
           MetallicButton(
             key: const Key('treadmill.tab.start'),
-            icon: Symbols.play_arrow_rounded,
+            icon: Sym.playArrow,
             label: 'Empezar',
             onPressed: () => context.push(Routes.treadmillSession),
           ),
@@ -118,7 +119,7 @@ class _History extends StatelessWidget {
         ],
         const SectionTitle('Sesiones'),
         if (h.sesiones.isEmpty)
-          const AsyncStateView.empty(message: 'Todavía no hay sesiones de cinta.', icon: Symbols.directions_walk_rounded)
+          const AsyncStateView.empty(message: 'Todavía no hay sesiones de cinta.', icon: Sym.directionsWalk)
         else
           FormioCard(
             padding: EdgeInsets.zero,
@@ -150,7 +151,7 @@ class _Total extends StatelessWidget {
           children: [
             Text(label, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 12)),
             const SizedBox(height: 4),
-            FittedBox(child: MonoValue(value, unit: unit, size: 22, color: FormioColors.treadmill)),
+            ScaleDown(child: MonoValue(value, unit: unit, size: 22, color: FormioColors.treadmill)),
           ],
         ),
       );
@@ -162,16 +163,22 @@ class _WeekRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        dense: true,
         leading: Icon(
-          w.completa ? Symbols.check_circle_rounded : Symbols.circle_rounded,
-          fill: w.completa ? 1 : 0,
+          w.completa ? SymFilled.checkCircle : Sym.circle,
           color: w.completa ? FormioColors.treadmill : FormioColors.textDisabled,
         ),
-        title: Text('Semana del ${Fmt.dayMonth(w.inicio)} · nivel ${w.nivel}'),
-        subtitle: Text('${w.diasCompletos} días completos',
-            style: const TextStyle(color: FormioColors.textSecondary, fontSize: 12)),
-        trailing: Text('${Fmt.integer(w.minutos)} min · ${Fmt.integer(w.kcal)} kcal', style: FormioText.mono(size: 12)),
+        title: Text('Semana del ${Fmt.dayMonth(w.inicio)}',
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
+        subtitle: Text('Nivel ${w.nivel} · ${w.diasCompletos} ${w.diasCompletos == 1 ? 'día completo' : 'días completos'}',
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 13)),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text('${Fmt.integer(w.minutos)} min', style: FormioText.mono(size: 14, weight: FontWeight.w700)),
+            Text('${Fmt.integer(w.kcal)} kcal', style: FormioText.mono(size: 11, color: FormioColors.treadmill)),
+          ],
+        ),
       );
 }
 
@@ -181,11 +188,11 @@ class _SessionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        dense: true,
         leading: const FormioIcon(FormioIcons.treadmill, color: FormioColors.treadmill),
-        title: Text('${Fmt.weekdayDayMonth(s.fechaHoraInicio)} · ${Fmt.time(s.fechaHoraInicio)}'),
+        title: Text('${Fmt.weekdayShort(s.fechaHoraInicio)} · ${Fmt.time(s.fechaHoraInicio)}',
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
         subtitle: Text('${Fmt.dec(s.velocidadKmh)} km/h · ${Fmt.dec(s.inclinacionPct)} %',
-            style: FormioText.mono(size: 12, color: FormioColors.textSecondary)),
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: FormioText.mono(size: 12, color: FormioColors.textSecondary)),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,

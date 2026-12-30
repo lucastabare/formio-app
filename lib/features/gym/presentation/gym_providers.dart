@@ -31,6 +31,21 @@ final exerciseProvider =
 final exerciseHistoryProvider = FutureProvider.autoDispose
     .family<List<HistorialSesion>, String>((ref, id) => ref.watch(gymRepositoryProvider).exerciseHistory(id));
 
+/// Series, reps e imágenes de cada ejercicio del plan, por id de catálogo.
+/// `GET /api/plan` no las trae: salen del plan semanal y de la rutina de hoy
+/// (`EjercicioDelDiaDto`), que ya están cargados en la pantalla Gym.
+final planPrescriptionsProvider = Provider<Map<String, EjercicioPrescrito>>((ref) {
+  final dias = [
+    ?ref.watch(todayRoutineProvider).value,
+    ...?ref.watch(weekPlanProvider).value?.dias,
+  ];
+  return {
+    for (final d in dias.reversed)
+      for (final e in d.ejercicios)
+        if (e.ejercicioId != null) e.ejercicioId!: e,
+  };
+});
+
 /// Las imágenes de ejercicios son URLs públicas absolutas (`https://…/media/…`).
 /// Una ruta relativa (no debería llegar) se resuelve contra la API.
 String imageUrl(String path) => path.startsWith('http') ? path : '${Env.baseUrl}$path';

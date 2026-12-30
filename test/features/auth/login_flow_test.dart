@@ -80,7 +80,7 @@ void main() {
     for (final label in ['Inicio', 'Peso', 'Comidas', 'Gym', 'Cuenta']) {
       expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)), findsOneWidget);
     }
-    expect(find.text('Coach'), findsOneWidget);
+    expect(find.byTooltip('Coach'), findsOneWidget);
     expect(find.text('3'), findsOneWidget); // badge de no leídas
     // Con la sesión abierta se programa el aviso local de la cinta (daily 09:30 → 09:25, lun–vie).
     await tester.pump();

@@ -17,7 +17,7 @@ abstract final class Routes {
   static const mealsAdd = '/comidas/agregar';
   static const gymSession = '/gym/sesion';
   static const gymHistory = '/gym/historial';
-  static const gymExerciseProgress = '/gym/ejercicio'; // /gym/ejercicio/:id
+  static const gymExercise = '/gym/ejercicio'; // /gym/ejercicio/:id: detalle + progreso de carga
   static const treadmillSession = '/cinta/sesion';
   static const accountProfile = '/cuenta/datos';
   static const accountAchievements = '/cuenta/logros';

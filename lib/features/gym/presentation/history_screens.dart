@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/theme/formio_tokens.dart';
 import '../../../core/utils/format.dart';
@@ -24,7 +24,7 @@ class GymHistoryScreen extends ConsumerWidget {
         loading: () => const AsyncStateView.loading(),
         error: (e, _) => AsyncStateView.error(message: '$e', onRetry: () => ref.invalidate(sessionsHistoryProvider)),
         data: (list) => list.isEmpty
-            ? const AsyncStateView.empty(message: 'Todavía no hay sesiones.', icon: Symbols.fitness_center_rounded)
+            ? const AsyncStateView.empty(message: 'Todavía no hay sesiones.', icon: Sym.fitnessCenter)
             : ListView.separated(
                 padding: const EdgeInsets.all(FormioSpace.lg),
                 itemCount: list.length,
@@ -150,41 +150,164 @@ class _SessionDetailSheet extends ConsumerWidget {
   }
 }
 
-/// Ficha del ejercicio con su animación y la progresión de carga.
-class ExerciseProgressScreen extends ConsumerWidget {
-  const ExerciseProgressScreen({super.key, required this.ejercicioId, this.nombre});
+/// Detalle de un ejercicio: las 2 imágenes alternando cada 600 ms, series y
+/// reps de la rutina, músculos, equipamiento, instrucciones en español y la
+/// progresión de carga.
+///
+/// [prescripcion] llega desde la rutina o el plan semanal; si no, se busca en
+/// lo ya cargado ([planPrescriptionsProvider]).
+class ExerciseDetailScreen extends ConsumerWidget {
+  const ExerciseDetailScreen({super.key, required this.ejercicioId, this.nombre, this.prescripcion});
   final String ejercicioId;
   final String? nombre;
+  final EjercicioPrescrito? prescripcion;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ex = ref.watch(exerciseProvider(ejercicioId));
-    final hist = ref.watch(exerciseHistoryProvider(ejercicioId));
+    final p = prescripcion ?? ref.watch(planPrescriptionsProvider)[ejercicioId];
+    final e = ex.value;
+    final title = e?.nombre ?? nombre ?? p?.nombre ?? 'Ejercicio';
+    final images = (p?.imagenes.isNotEmpty ?? false) ? p!.imagenes : e?.imagenes;
+    final showProgress = p == null || !p.esCardio;
+
     return Scaffold(
-      appBar: FormioAppBar(title: nombre ?? ex.value?.nombre ?? 'Ejercicio'),
+      appBar: FormioAppBar(title: title),
       body: ListView(
-        padding: const EdgeInsets.all(FormioSpace.lg),
+        key: const Key('exercise.detail'),
+        padding: EdgeInsets.fromLTRB(
+            FormioSpace.page, FormioSpace.lg, FormioSpace.page, FormioSpace.xl + MediaQuery.paddingOf(context).bottom),
         children: [
-          ExerciseAnimation(ejercicioId: ejercicioId, imageUrls: ex.value?.imagenes),
-          if (ex.value != null) ...[
+          ExerciseAnimation(ejercicioId: ejercicioId, imageUrls: images),
+          const SizedBox(height: FormioSpace.lg),
+          Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+          if (p != null) ...[
             const SizedBox(height: FormioSpace.md),
-            Wrap(
-              spacing: FormioSpace.sm,
+            _PrescriptionCard(p),
+          ],
+          ...ex.when(
+            loading: () => const [SizedBox(height: 160, child: AsyncStateView.loading())],
+            error: (err, _) => [
+              const SizedBox(height: FormioSpace.lg),
+              AsyncStateView.error(message: '$err', onRetry: () => ref.invalidate(exerciseProvider(ejercicioId))),
+            ],
+            data: (e) => _details(context, e),
+          ),
+          if (showProgress) ExerciseProgressBody(history: ref.watch(exerciseHistoryProvider(ejercicioId))),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _details(BuildContext context, Ejercicio e) {
+    final muscles = [?e.grupoMuscular, ...e.musculosSecundarios];
+    return [
+      const SectionTitle('Músculos'),
+      if (muscles.isEmpty)
+        const Text('Sin datos de músculos.', style: TextStyle(color: FormioColors.textSecondary))
+      else
+        Wrap(
+          key: const Key('exercise.muscles'),
+          spacing: FormioSpace.sm,
+          runSpacing: FormioSpace.sm,
+          children: [
+            // Mismo alto para todos: el principal se distingue por color.
+            if (e.grupoMuscular != null) _MuscleChip(e.grupoMuscular!, primary: true),
+            for (final m in e.musculosSecundarios) _MuscleChip(m),
+          ],
+        ),
+      const SectionTitle('Equipamiento'),
+      Text(e.equipamiento ?? 'Sin equipamiento', key: const Key('exercise.equipment'), style: const TextStyle(fontSize: 16)),
+      const SectionTitle('Instrucciones'),
+      if (e.instrucciones.isEmpty)
+        const EmptyHint(icon: Sym.menuBook, message: 'Este ejercicio todavía no tiene instrucciones.')
+      else ...[
+        if (!e.instruccionesTraducidas)
+          const Padding(
+            padding: EdgeInsets.only(bottom: FormioSpace.sm),
+            child: Text('Todavía sin traducir.', style: TextStyle(fontSize: 12, color: FormioColors.textDisabled)),
+          ),
+        for (var i = 0; i < e.instrucciones.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: FormioSpace.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (ex.value!.grupoMuscular != null) PillarChip(pillar: Pillar.training, label: ex.value!.grupoMuscular),
-                if (ex.value!.equipamiento != null) Chip(label: Text(ex.value!.equipamiento!)),
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(color: FormioColors.surface, shape: BoxShape.circle),
+                  child: Text('${i + 1}', style: FormioText.mono(size: 12, color: FormioColors.training)),
+                ),
+                const SizedBox(width: FormioSpace.md),
+                Expanded(child: Text(e.instrucciones[i], style: const TextStyle(fontSize: 14, height: 1.4))),
               ],
             ),
-          ],
-          ExerciseProgressBody(history: hist),
-          if (ex.value != null && ex.value!.instrucciones.isNotEmpty) ...[
-            const SectionTitle('Instrucciones'),
-            for (var i = 0; i < ex.value!.instrucciones.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text('${i + 1}. ${ex.value!.instrucciones[i]}',
-                    style: const TextStyle(color: FormioColors.textSecondary)),
-              ),
+          ),
+      ],
+    ];
+  }
+}
+
+/// Series × reps, descanso y peso sugerido de la rutina.
+class _MuscleChip extends StatelessWidget {
+  const _MuscleChip(this.label, {this.primary = false});
+  final String label;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = primary ? Pillar.training.color : FormioColors.textSecondary;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 32),
+      padding: const EdgeInsets.symmetric(horizontal: FormioSpace.md, vertical: 6),
+      decoration: BoxDecoration(
+        color: primary ? c.withValues(alpha: 0.12) : FormioColors.surface,
+        borderRadius: BorderRadius.circular(FormioRadii.sm),
+        border: Border.all(color: primary ? c.withValues(alpha: 0.5) : FormioColors.border),
+      ),
+      child: Text(label,
+          style: TextStyle(fontSize: 13, fontWeight: primary ? FontWeight.w600 : FontWeight.w500, color: primary ? c : FormioColors.textPrimary)),
+    );
+  }
+}
+
+class _PrescriptionCard extends StatelessWidget {
+  const _PrescriptionCard(this.p);
+  final EjercicioPrescrito p;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget fact(String label, String value) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(right: FormioSpace.md),
+            child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
+              const SizedBox(height: FormioSpace.xs),
+              ScaleDown(child: Text(value, style: FormioText.mono(size: 16, weight: FontWeight.w700))),
+            ],
+            ),
+          ),
+        );
+    return FormioCard(
+      key: const Key('exercise.prescription'),
+      accent: Pillar.training.color,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              fact(p.esCardio ? 'Duración' : 'Series × reps', p.prescripcion),
+              if (p.descansoSeg != null) fact('Descanso', '${p.descansoSeg} s'),
+              if (p.pesoSugeridoKg != null) fact('Peso sugerido', '${Fmt.kgPrecise(p.pesoSugeridoKg)} kg'),
+            ],
+          ),
+          if ((p.indicacion ?? p.notas) case final t? when t.isNotEmpty) ...[
+            const SizedBox(height: FormioSpace.md),
+            Text(t, style: const TextStyle(fontSize: 14, color: FormioColors.textSecondary)),
           ],
         ],
       ),
@@ -202,11 +325,13 @@ class ExerciseProgressBody extends StatelessWidget {
     return history.when(
       loading: () => const SizedBox(height: 200, child: AsyncStateView.loading()),
       error: (e, _) => AsyncStateView.error(message: '$e'),
-      data: (h) {
+      data: (raw) {
+        // La API las manda por fecha ascendente; se ordena igual por las dudas.
+        final h = [...raw]..sort((a, b) => a.fecha.compareTo(b.fecha));
         if (h.isEmpty) {
           return const Padding(
             padding: EdgeInsets.only(top: FormioSpace.lg),
-            child: AsyncStateView.empty(message: 'Sin sesiones con este ejercicio todavía.', icon: Symbols.show_chart_rounded),
+            child: AsyncStateView.empty(message: 'Sin sesiones con este ejercicio todavía.', icon: Sym.showChart),
           );
         }
         final best = h.map((x) => x.mejorPesoKg ?? 0).reduce((a, b) => a > b ? a : b);
@@ -218,7 +343,6 @@ class ExerciseProgressBody extends StatelessWidget {
                 trailing: Text('${Fmt.delta(best - first)} kg',
                     style: FormioText.mono(size: 13, color: FormioColors.training))),
             FormioCard(
-              padding: const EdgeInsets.fromLTRB(FormioSpace.sm, FormioSpace.lg, FormioSpace.lg, FormioSpace.sm),
               child: SimpleLineChart(
                 color: Pillar.training.color,
                 unit: 'kg',
@@ -232,11 +356,12 @@ class ExerciseProgressBody extends StatelessWidget {
                 children: [
                   for (final x in h.reversed.take(12))
                     ListTile(
-                      dense: true,
-                      title: Text(Fmt.dateShort(x.fecha), style: FormioText.mono(size: 13)),
+                      title: Text(Fmt.weekdayShort(x.fecha), style: const TextStyle(fontSize: 15)),
                       subtitle: Text(
                         '${x.series ?? '—'} series · ${x.repsTotales ?? '—'} reps · ${Fmt.integer(x.volumenKg)} kg vol.',
-                        style: const TextStyle(fontSize: 11, color: FormioColors.textSecondary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, color: FormioColors.textSecondary),
                       ),
                       trailing: Text('${Fmt.kgPrecise(x.mejorPesoKg)} kg',
                           style: FormioText.mono(size: 14, weight: FontWeight.w700)),

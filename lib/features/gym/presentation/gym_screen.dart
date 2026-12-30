@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/router/routes.dart';
@@ -10,6 +10,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/utils/json.dart';
 import '../../../core/widgets/formio_widgets.dart';
 import '../domain/gym.dart';
+import 'exercise_animation.dart';
 import 'gym_providers.dart';
 import '../../treadmill/presentation/treadmill_history_tab.dart';
 
@@ -50,7 +51,8 @@ class GymPlanTab extends ConsumerWidget {
         await ref.read(todayRoutineProvider.future);
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(FormioSpace.lg, FormioSpace.lg, FormioSpace.lg, 96),
+        key: const Key('gym.planList'),
+        padding: kPagePadding,
         children: [
           if (plan.value == null && plan.hasValue)
             _NoPlanCard()
@@ -60,25 +62,29 @@ class GymPlanTab extends ConsumerWidget {
               error: (e, _) => AsyncStateView.error(message: '$e', onRetry: () => ref.invalidate(todayRoutineProvider)),
               data: (r) => _TodayCard(r),
             ),
-            const SizedBox(height: FormioSpace.md),
-            Row(
-              children: [
-                Expanded(child: _StreakCard(streak.value)),
-                const SizedBox(width: FormioSpace.md),
-                Expanded(
-                  child: FormioCard(
-                    onTap: () => context.push(Routes.gymHistory),
-                    child: const Row(
-                      children: [
-                        Icon(Symbols.history_rounded, color: FormioColors.textSecondary),
-                        SizedBox(width: FormioSpace.sm),
-                        Expanded(child: Text('Historial')),
-                        Icon(Symbols.chevron_right_rounded, color: FormioColors.textDisabled),
-                      ],
+            const SizedBox(height: FormioSpace.gap),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _StreakCard(streak.value)),
+                  const SizedBox(width: FormioSpace.gap),
+                  Expanded(
+                    child: FormioCard(
+                      key: const Key('gym.history'),
+                      onTap: () => context.push(Routes.gymHistory),
+                      child: const Row(
+                        children: [
+                          Icon(Sym.history, color: FormioColors.textSecondary),
+                          SizedBox(width: FormioSpace.sm),
+                          Expanded(child: Text('Historial', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14))),
+                          Icon(Sym.chevronRight, color: FormioColors.textDisabled),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SectionTitle('Plan semanal'),
             week.when(
@@ -88,7 +94,7 @@ class GymPlanTab extends ConsumerWidget {
             ),
             if (plan.value != null) ...[
               const SectionTitle('Rutinas del plan'),
-              for (final r in plan.value!.rutinas) _RoutineTile(r),
+              for (final r in plan.value!.rutinas) ...[_RoutineTile(r), const SizedBox(height: FormioSpace.gap)],
             ],
           ],
         ],
@@ -155,32 +161,27 @@ class _TodayCard extends StatelessWidget {
           Row(
             children: [
               const PillarChip(pillar: Pillar.training, label: 'Hoy'),
-              const Spacer(),
-              if (r.semana != null)
-                Text('Semana ${r.semana}${r.faseLabel != null ? ' · ${r.faseLabel}' : ''}',
-                    style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
+              const SizedBox(width: FormioSpace.sm),
+              Expanded(
+                child: r.semana == null
+                    ? const SizedBox.shrink()
+                    : Text('Semana ${r.semana}${r.faseLabel != null ? ' · ${r.faseLabel}' : ''}',
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
+              ),
             ],
           ),
           const SizedBox(height: FormioSpace.md),
-          Text(r.titulo, style: Theme.of(context).textTheme.headlineSmall),
+          Text(r.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
           if (!r.esDescanso) ...[
             const SizedBox(height: FormioSpace.sm),
-            for (final e in r.ejercicios)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Row(
-                  children: [
-                    const Icon(Symbols.circle_rounded, fill: 1, size: 5, color: FormioColors.textDisabled),
-                    const SizedBox(width: FormioSpace.sm),
-                    Expanded(child: Text(e.nombre, style: const TextStyle(fontSize: 13))),
-                    Text(e.prescripcion, style: FormioText.mono(size: 12, color: FormioColors.textSecondary)),
-                  ],
-                ),
-              ),
+            for (final e in r.ejercicios) ExerciseRow(e),
             const SizedBox(height: FormioSpace.md),
             MetallicButton(
               key: const Key('gym.start'),
-              icon: Symbols.play_arrow_rounded,
+              icon: Sym.playArrow,
               label: r.sesionId != null ? 'Continuar sesión' : 'Empezar',
               onPressed: () => context.push(r.sesionId != null ? Routes.gymSession : '${Routes.gymSession}?start=1'),
             ),
@@ -202,22 +203,17 @@ class _StreakCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FormioCard(
-      child: Row(
+      key: const Key('gym.streak'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Symbols.local_fire_department_rounded, color: FormioColors.training),
-          const SizedBox(width: FormioSpace.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${r?.actual ?? '—'}', style: FormioText.mono(size: 20, weight: FontWeight.w700)),
-                Text('racha · mejor ${r?.mejor ?? '—'}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: FormioColors.textSecondary)),
-              ],
-            ),
-          ),
+          const CardHeader(icon: FormioIcons.streak, label: 'Racha', color: FormioColors.training, filled: true),
+          const SizedBox(height: FormioSpace.sm),
+          ScaleDown(child: MonoValue('${r?.actual ?? '—'}', unit: 'días', size: 22)),
+          Text('Mejor ${r?.mejor ?? '—'}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: FormioColors.textSecondary)),
         ],
       ),
     );
@@ -245,8 +241,10 @@ class _WeekStrip extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  Text(Fmt.shortWeekday(d.fecha),
-                      style: const TextStyle(fontSize: 11, color: FormioColors.textSecondary)),
+                  ScaleDown(
+                    alignment: Alignment.center,
+                    child: Text(Fmt.shortWeekday(d.fecha), style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     d.sigla,
@@ -259,8 +257,7 @@ class _WeekStrip extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Icon(
-                    d.sesionId != null ? Symbols.check_circle_rounded : Symbols.circle_rounded,
-                    fill: 1,
+                    d.sesionId != null ? SymFilled.checkCircle : SymFilled.circle,
                     size: 12,
                     color: d.sesionId != null ? FormioColors.training : Colors.transparent,
                   ),
@@ -273,42 +270,106 @@ class _WeekStrip extends StatelessWidget {
   }
 }
 
-class _RoutineTile extends StatelessWidget {
+class _RoutineTile extends ConsumerWidget {
   const _RoutineTile(this.r);
   final RutinaPlan r;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: FormioSpace.sm),
-      child: FormioCard(
-        padding: EdgeInsets.zero,
-        child: Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            leading: Text(r.codigo.length > 2 ? r.codigo.substring(0, 1) : r.codigo,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prescriptions = ref.watch(planPrescriptionsProvider);
+    return FormioCard(
+      padding: EdgeInsets.zero,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: Key('gym.routine.${r.codigo}'),
+          tilePadding: const EdgeInsets.symmetric(horizontal: FormioSpace.lg),
+          childrenPadding: const EdgeInsets.fromLTRB(FormioSpace.lg, 0, FormioSpace.lg, FormioSpace.sm),
+          leading: Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Pillar.training.color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(FormioRadii.md),
+            ),
+            child: Text(r.codigo.length > 2 ? r.codigo.substring(0, 1) : r.codigo,
                 style: const TextStyle(
-                    fontFamily: FormioFonts.display,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
-                    color: FormioColors.training)),
-            title: Text(r.nombre),
-            subtitle: Text('${r.ejercicios.length} ejercicios',
-                style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
-            children: [
-              for (final e in r.ejercicios)
-                ListTile(
-                  dense: true,
-                  title: Text(e.nombre),
-                  trailing: e.ejercicioId != null && e.tipo != 'cardio'
-                      ? const Icon(Symbols.show_chart_rounded, color: FormioColors.training, size: 18)
-                      : null,
-                  onTap: e.ejercicioId == null
-                      ? null
-                      : () => context.push('${Routes.gymExerciseProgress}/${e.ejercicioId}?nombre=${Uri.encodeQueryComponent(e.nombre)}'),
-                ),
-            ],
+                    fontFamily: FormioFonts.display, fontWeight: FontWeight.w700, fontSize: 18, color: FormioColors.training)),
           ),
+          title: Text(r.nombre, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16)),
+          subtitle: Text('${r.ejercicios.length} ejercicios',
+              style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
+          children: [
+            for (final e in r.ejercicios)
+              ExerciseRow(
+                prescriptions[e.ejercicioId] ??
+                    EjercicioPrescrito(
+                      rutinaEjercicioId: e.clave,
+                      clave: e.clave,
+                      nombre: e.nombre,
+                      ejercicioId: e.ejercicioId,
+                      tipo: e.tipo ?? 'fuerza',
+                    ),
+                showPrescription: prescriptions.containsKey(e.ejercicioId),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Abre el detalle del ejercicio (imágenes, músculos, instrucciones, progreso).
+void openExercise(BuildContext context, EjercicioPrescrito e) {
+  final id = e.ejercicioId;
+  if (id == null) return;
+  context.push('${Routes.gymExercise}/$id?nombre=${Uri.encodeQueryComponent(e.nombre)}', extra: e);
+}
+
+/// Ejercicio de una rutina: miniatura de 56 dp (primera imagen), nombre y
+/// series × reps. Tocar abre el detalle.
+class ExerciseRow extends StatelessWidget {
+  const ExerciseRow(this.e, {super.key, this.showPrescription = true});
+  final EjercicioPrescrito e;
+  final bool showPrescription;
+
+  @override
+  Widget build(BuildContext context) {
+    final tappable = e.ejercicioId != null;
+    return InkWell(
+      key: Key('exercise.row.${e.clave}'),
+      borderRadius: BorderRadius.circular(FormioRadii.md),
+      onTap: tappable ? () => openExercise(context, e) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: FormioSpace.xs),
+        child: Row(
+          children: [
+            e.esCardio && e.ejercicioId == null
+                ? Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(color: FormioColors.surface, borderRadius: BorderRadius.circular(FormioRadii.md)),
+                    child: const Icon(FormioIcons.treadmill, color: FormioColors.textDisabled, size: 24),
+                  )
+                : ExerciseThumbnail(ejercicioId: e.ejercicioId, imageUrls: e.imagenes),
+            const SizedBox(width: FormioSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(e.nombre, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
+                  if (showPrescription) ...[
+                    const SizedBox(height: 2),
+                    Text(e.prescripcionLarga,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: FormioText.mono(size: 12, color: FormioColors.textSecondary)),
+                  ],
+                ],
+              ),
+            ),
+            if (tappable) const Icon(Sym.chevronRight, color: FormioColors.textDisabled),
+          ],
         ),
       ),
     );

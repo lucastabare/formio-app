@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -37,11 +37,12 @@ class _MeasurementsTabState extends ConsumerState<MeasurementsTab> {
           final last = items.isEmpty ? null : items.first;
           final prev = items.length > 1 ? items[1] : null;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(FormioSpace.lg, FormioSpace.lg, FormioSpace.lg, 96),
+            key: const Key('measurements.list'),
+            padding: kPagePadding,
             children: [
               MetallicButton(
                 key: const Key('measurements.add'),
-                icon: Symbols.add_rounded,
+                icon: Sym.add,
                 label: 'Nueva medición',
                 onPressed: () => showMeasurementSheet(context, previous: last),
               ),
@@ -49,7 +50,7 @@ class _MeasurementsTabState extends ConsumerState<MeasurementsTab> {
               if (last == null)
                 const AsyncStateView.empty(
                     message: 'Cargá cintura y cuello (y cadera si sos mujer) para estimar tu % de grasa.',
-                    icon: Symbols.straighten_rounded)
+                    icon: Sym.straighten)
               else ...[
                 _LatestCard(last: last, prev: prev),
                 SectionTitle('Evolución'),
@@ -126,13 +127,18 @@ class _LatestCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('% de grasa estimado', style: TextStyle(color: FormioColors.textSecondary, fontSize: 13)),
-                    const SizedBox(height: 4),
-                    MonoValue(
-                      last.porcentajeGrasa == null ? '—' : Fmt.dec(last.porcentajeGrasa),
-                      unit: '%',
-                      size: 34,
-                      color: FormioColors.weight,
+                    const Text('% de grasa estimado',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: FormioColors.textSecondary, fontSize: 14)),
+                    const SizedBox(height: FormioSpace.xs),
+                    ScaleDown(
+                      child: MonoValue(
+                        last.porcentajeGrasa == null ? '—' : Fmt.dec(last.porcentajeGrasa),
+                        unit: '%',
+                        size: 34,
+                        color: FormioColors.weight,
+                      ),
                     ),
                   ],
                 ),
@@ -156,13 +162,7 @@ class _LatestCard extends StatelessWidget {
                   style: TextStyle(fontSize: 12, color: FormioColors.textDisabled)),
             ),
           const SizedBox(height: FormioSpace.lg),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1.6,
-            mainAxisSpacing: FormioSpace.sm,
-            crossAxisSpacing: FormioSpace.sm,
+          EqualGrid(
             children: [
               for (final m in Medida.values)
                 Container(
@@ -173,19 +173,26 @@ class _LatestCard extends StatelessWidget {
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(m.label, style: const TextStyle(fontSize: 11, color: FormioColors.textSecondary)),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(Fmt.dec(m.of(last)), style: FormioText.mono(size: 16, weight: FontWeight.w700)),
-                          const SizedBox(width: 4),
-                          if (m.of(last) != null && prev != null && m.of(prev!) != null)
-                            Text(Fmt.delta(m.of(last)! - m.of(prev!)!),
-                                style: FormioText.mono(size: 10, color: FormioColors.textSecondary)),
-                        ],
+                      Text(m.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
+                      const SizedBox(height: FormioSpace.xs),
+                      // Valor y diferencia en una línea; si no entran, se achican juntos.
+                      ScaleDown(
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: Fmt.dec(m.of(last)), style: FormioText.mono(size: 16, weight: FontWeight.w700)),
+                            if (m.of(last) != null && prev != null && m.of(prev!) != null)
+                              TextSpan(
+                                text: ' ${Fmt.delta(m.of(last)! - m.of(prev!)!)}',
+                                style: FormioText.mono(size: 10, color: FormioColors.textSecondary),
+                              ),
+                          ]),
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
                       ),
                     ],
                   ),
@@ -209,15 +216,15 @@ class _MeasurementRow extends ConsumerWidget {
         if (x.of(m) != null) '${x.label} ${Fmt.dec(x.of(m))}',
     ];
     return ListTile(
-      title: Text(Fmt.weekdayDayMonth(m.fecha), style: const TextStyle(fontSize: 14)),
-      subtitle: Text(parts.join(' · '), style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
+      title: Text(Fmt.weekdayShort(m.fecha), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
+      subtitle: Text(parts.join(' · '), style: const TextStyle(fontSize: 13, color: FormioColors.textSecondary)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (m.porcentajeGrasa != null)
             Text('${Fmt.dec(m.porcentajeGrasa)}%', style: FormioText.mono(size: 14, weight: FontWeight.w700)),
           IconButton(
-            icon: const Icon(Symbols.delete_rounded, size: 20, color: FormioColors.textDisabled),
+            icon: const Icon(Sym.delete, size: 20, color: FormioColors.textDisabled),
             onPressed: () async {
               final ok = await showDialog<bool>(
                 context: context,
@@ -315,7 +322,7 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
                 Text('Nueva medición', style: Theme.of(context).textTheme.titleMedium),
                 const Spacer(),
                 ActionChip(
-                  avatar: const Icon(Symbols.event_rounded, size: 16),
+                  avatar: const Icon(Sym.event, size: 16),
                   label: Text(Fmt.dateShort(_fecha)),
                   onPressed: () async {
                     final d = await showDatePicker(

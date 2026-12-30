@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -165,12 +165,12 @@ class _WeightEntrySheetState extends ConsumerState<WeightEntrySheet> {
             spacing: FormioSpace.sm,
             children: [
               ActionChip(
-                avatar: const Icon(Symbols.schedule_rounded, size: 16),
+                avatar: const Icon(Sym.schedule, size: 16),
                 label: Text(_fechaHora == null ? 'Ahora' : Fmt.dateTime(_fechaHora!)),
                 onPressed: _pickDateTime,
               ),
               ActionChip(
-                avatar: const Icon(Symbols.edit_note_rounded, size: 16),
+                avatar: const Icon(Sym.editNote, size: 16),
                 label: Text(_nota == null ? 'Nota' : (_nota!.length > 18 ? '${_nota!.substring(0, 18)}…' : _nota!)),
                 onPressed: _editNote,
               ),

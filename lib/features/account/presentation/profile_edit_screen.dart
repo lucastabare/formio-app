@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -296,7 +296,7 @@ class _TimeField extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(FormioRadii.md),
         child: InputDecorator(
-          decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Symbols.schedule_rounded, size: 18)),
+          decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Sym.schedule, size: 18)),
           child: Text(value, style: FormioText.mono(size: 16)),
         ),
       );

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/theme/formio_tokens.dart';
 import '../../../core/utils/format.dart';
@@ -22,26 +22,32 @@ class WeightProgressCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: _Point(
-                  label: o.fechaPesoInicial == null ? 'Inicial' : 'Inicial · ${Fmt.dateShort(o.fechaPesoInicial!)}',
-                  kg: o.pesoInicialKg,
-                  color: FormioColors.textSecondary,
-                ),
-              ),
-              const _Arrow(),
-              Expanded(
-                child: _Point(label: 'Actual', kg: o.pesoActualKg, color: FormioColors.weight, big: true, center: true),
-              ),
-              const _Arrow(),
-              Expanded(
-                child: _Point(label: 'Objetivo', kg: o.pesoObjetivoKg, color: FormioColors.redHighlight, end: true),
-              ),
+          // Tres columnas iguales (etiqueta / valor / detalle) con las flechas
+          // centradas en la fila de los valores.
+          _Triple(
+            const [
+              Text('Inicial', style: _label),
+              Text('Actual', style: _label),
+              Text('Objetivo', style: _label),
             ],
           ),
+          const SizedBox(height: FormioSpace.xs),
+          _Triple(
+            [
+              _Kg(o.pesoInicialKg, color: FormioColors.textSecondary),
+              _Kg(o.pesoActualKg, color: FormioColors.weight),
+              _Kg(o.pesoObjetivoKg, color: FormioColors.redHighlight),
+            ],
+            arrows: true,
+          ),
+          if (o.fechaPesoInicial != null) ...[
+            const SizedBox(height: 2),
+            _Triple([
+              Text(Fmt.dateShort(o.fechaPesoInicial!), key: const Key('weight.progress.initialDate'), style: _detail),
+              const SizedBox.shrink(),
+              const SizedBox.shrink(),
+            ]),
+          ],
           const SizedBox(height: FormioSpace.md),
           GradientProgressBar(value: pct / 100),
           const SizedBox(height: FormioSpace.sm),
@@ -49,8 +55,7 @@ class WeightProgressCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
+                child: ScaleDown(
                   child: Text('${Fmt.integer(pct)} % del objetivo',
                       style: FormioText.mono(size: 12, color: FormioColors.textSecondary)),
                 ),
@@ -58,8 +63,8 @@ class WeightProgressCard extends StatelessWidget {
               if (o.kgParaObjetivo != null) ...[
                 const SizedBox(width: FormioSpace.sm),
                 Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
+                  child: ScaleDown(
+                    alignment: Alignment.centerRight,
                     child: Text('faltan ${Fmt.kg(o.kgParaObjetivo)} kg',
                         style: FormioText.mono(size: 12, color: FormioColors.textSecondary)),
                   ),
@@ -93,36 +98,44 @@ class WeightProgressCard extends StatelessWidget {
   }
 }
 
-class _Arrow extends StatelessWidget {
-  const _Arrow();
-  @override
-  Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.only(bottom: 6),
-        child: Icon(Symbols.arrow_forward_rounded, size: 16, color: FormioColors.textDisabled),
-      );
-}
+const _label = TextStyle(color: FormioColors.textSecondary, fontSize: 12);
+final _detail = FormioText.mono(size: 11, color: FormioColors.textDisabled);
 
-class _Point extends StatelessWidget {
-  const _Point({required this.label, required this.kg, required this.color, this.big = false, this.center = false, this.end = false});
-  final String label;
-  final double? kg;
-  final Color color;
-  final bool big;
-  final bool center;
-  final bool end;
+/// Fila de tres celdas de igual ancho; con [arrows], flechas entre celdas
+/// (en las otras filas se deja el mismo hueco para que todo quede alineado).
+class _Triple extends StatelessWidget {
+  const _Triple(this.cells, {this.arrows = false});
+  final List<Widget> cells;
+  final bool arrows;
+
+  static const _gap = 20.0;
 
   @override
   Widget build(BuildContext context) {
-    final align = center ? CrossAxisAlignment.center : (end ? CrossAxisAlignment.end : CrossAxisAlignment.start);
-    return Column(
-      crossAxisAlignment: align,
-      children: [
-        FittedBox(child: Text(label, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 12))),
-        const SizedBox(height: 2),
-        FittedBox(child: MonoValue(Fmt.kg(kg), unit: 'kg', size: big ? 26 : 17, color: color)),
-      ],
+    Widget cell(int i) => Expanded(
+          child: Align(
+            alignment: const [Alignment.centerLeft, Alignment.center, Alignment.centerRight][i],
+            child: ScaleDown(alignment: Alignment.center, child: cells[i]),
+          ),
+        );
+    Widget sep() => SizedBox(
+          width: _gap,
+          child: arrows ? const Icon(Sym.arrowForward, size: 16, color: FormioColors.textDisabled) : null,
+        );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [cell(0), sep(), cell(1), sep(), cell(2)],
     );
   }
+}
+
+class _Kg extends StatelessWidget {
+  const _Kg(this.kg, {required this.color});
+  final double? kg;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => MonoValue(Fmt.kg(kg), unit: 'kg', size: 20, color: color);
 }
 
 class _Fact extends StatelessWidget {
@@ -136,9 +149,9 @@ class _Fact extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 12)),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: _label),
           const SizedBox(height: 2),
-          FittedBox(child: MonoValue(value, unit: unit, size: 16, color: color)),
+          ScaleDown(child: MonoValue(value, unit: unit, size: 16, color: color)),
         ],
       );
 }

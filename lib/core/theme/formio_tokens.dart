@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
+
+import 'formio_symbols.dart';
 
 /// Tokens de diseño "Carbon & Crimson". Única fuente de colores, tipografías,
 /// radios y espaciados de la app: ninguna pantalla define colores sueltos.
@@ -35,28 +36,31 @@ abstract final class FormioColors {
   static const silver = Color(0xFFE4E4E7);
 
   static const success = Color(0xFF22C55E);
+
+  /// Indicador del tab activo de la bottom bar: rojo muy oscuro sobre la card.
+  static const navIndicator = Color(0xFF2A1215);
 }
 
-/// Los tres pilares de Formio, con su color e ícono fijos.
-/// Set único de íconos: Material Symbols Rounded (fuente incluida en el
-/// paquete, sin descargas). Contorno por defecto y relleno (`fill: 1`) para el
-/// estado activo; ver [FormioIcon].
+/// Set único de íconos: Material Symbols Rounded, en dos fuentes estáticas
+/// propias ([Sym] contorno, [SymFilled] relleno; ver tool/icons/generate_icons.py).
+/// No se usa la fuente variable del paquete porque el tree-shaking del build
+/// release le rompe las variaciones y los íconos sin relleno no se veían.
 abstract final class FormioIcons {
-  static const home = Symbols.home_rounded;
-  static const weight = Symbols.monitor_weight_rounded;
-  static const meals = Symbols.restaurant_rounded;
-  static const gym = Symbols.fitness_center_rounded;
-  static const treadmill = Symbols.directions_walk_rounded;
-  static const account = Symbols.person_rounded;
-  static const coach = Symbols.auto_awesome_rounded;
-  static const bell = Symbols.notifications_rounded;
-  static const measurements = Symbols.straighten_rounded;
-  static const history = Symbols.history_rounded;
-  static const burned = Symbols.local_fire_department_rounded;
-  static const streak = Symbols.local_fire_department_rounded;
+  static const home = Sym.home;
+  static const weight = Sym.monitorWeight;
+  static const meals = Sym.restaurant;
+  static const gym = Sym.fitnessCenter;
+  static const treadmill = Sym.directionsWalk;
+  static const account = Sym.person;
+  static const coach = Sym.autoAwesome;
+  static const bell = Sym.notifications;
+  static const measurements = Sym.straighten;
+  static const history = Sym.history;
+  static const burned = Sym.localFireDepartment;
+  static const streak = Sym.localFireDepartment;
 }
 
-/// Ícono del set con relleno opcional (Material Symbols es una fuente variable).
+/// Ícono del set: contorno o relleno (estado activo).
 class FormioIcon extends StatelessWidget {
   const FormioIcon(this.icon, {super.key, this.filled = false, this.color, this.size});
   final IconData icon;
@@ -66,7 +70,7 @@ class FormioIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Icon(icon, fill: filled ? 1 : 0, weight: filled ? 500 : 400, color: color, size: size);
+      Icon(filled ? (symFilledByCodePoint[icon.codePoint] ?? icon) : icon, color: color, size: size);
 }
 
 enum Pillar {
@@ -108,6 +112,8 @@ abstract final class FormioRadii {
   static const xl = 24.0;
 }
 
+/// Espaciado: múltiplos de 4. Márgenes laterales [page] (16), separación
+/// entre tarjetas [gap] (12), padding interno de tarjeta [card] (16).
 abstract final class FormioSpace {
   static const xs = 4.0;
   static const sm = 8.0;
@@ -115,7 +121,25 @@ abstract final class FormioSpace {
   static const lg = 16.0;
   static const xl = 24.0;
   static const xxl = 32.0;
+
+  static const page = lg;
+  static const gap = md;
+  static const card = lg;
+
+  /// Botón flotante "Coach": círculo de 48 dp a 16 dp del borde.
+  static const fabSize = 48.0;
+
+  /// Padding inferior de toda pantalla scrolleable dentro del shell: alto del
+  /// FAB + su margen (16) + 16 de aire, para que el último elemento nunca
+  /// quede tapado.
+  static const scrollBottom = fabSize + lg + lg;
+
+  /// Área táctil mínima.
+  static const minTouch = 48.0;
 }
+
+/// Padding estándar de una pantalla scrolleable del shell.
+const kPagePadding = EdgeInsets.fromLTRB(FormioSpace.page, FormioSpace.lg, FormioSpace.page, FormioSpace.scrollBottom);
 
 /// Estilos de texto con nombre propio. Los números (peso, kcal, reps,
 /// cronómetro) van siempre en mono.

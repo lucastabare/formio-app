@@ -9,6 +9,7 @@ import '../../features/auth/presentation/session_controller.dart';
 import '../../features/coach/presentation/coach_screen.dart';
 import '../../features/dashboard/presentation/home_screen.dart';
 import '../../features/gym/presentation/gym_screen.dart';
+import '../../features/gym/domain/gym.dart';
 import '../../features/gym/presentation/history_screens.dart';
 import '../../features/gym/presentation/session_screen.dart';
 import '../../features/meals/domain/meals.dart';
@@ -108,10 +109,11 @@ final rootRoutes = <RouteBase>[
   GoRoute(path: Routes.accountAchievements, builder: (_, _) => const AchievementsScreen()),
   GoRoute(path: Routes.gymHistory, builder: (_, _) => const GymHistoryScreen()),
   GoRoute(
-    path: '${Routes.gymExerciseProgress}/:id',
-    builder: (_, state) => ExerciseProgressScreen(
+    path: '${Routes.gymExercise}/:id',
+    builder: (_, state) => ExerciseDetailScreen(
       ejercicioId: state.pathParameters['id']!,
       nombre: state.uri.queryParameters['nombre'],
+      prescripcion: state.extra is EjercicioPrescrito ? state.extra! as EjercicioPrescrito : null,
     ),
   ),
   GoRoute(

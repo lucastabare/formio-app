@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -42,7 +42,8 @@ class AccountScreen extends ConsumerWidget {
           AsyncStateView.error(message: '$e', onRetry: () => ref.invalidate(profileProvider)),
         ]),
         data: (p) => ListView(
-          padding: const EdgeInsets.fromLTRB(FormioSpace.lg, FormioSpace.lg, FormioSpace.lg, 96),
+          key: const Key('account.list'),
+          padding: kPagePadding,
           children: [
             _MyDataCard(p),
             const SectionTitle('Valores calculados'),
@@ -58,7 +59,7 @@ class AccountScreen extends ConsumerWidget {
             const SizedBox(height: FormioSpace.xxl),
             OutlinedButton.icon(
               key: const Key('account.logout'),
-              icon: const Icon(Symbols.logout_rounded, color: FormioColors.redHighlight),
+              icon: const Icon(Sym.logout, color: FormioColors.redHighlight),
               label: const Text('Cerrar sesión'),
               onPressed: () async {
                 final ok = await showDialog<bool>(
@@ -92,8 +93,9 @@ class _MyDataCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Row(
             children: [
-              Expanded(child: Text(k, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 13))),
-              Flexible(child: Text(v, textAlign: TextAlign.right, style: FormioText.mono(size: 13))),
+              Expanded(flex: 2, child: Text(k, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 14))),
+              const SizedBox(width: FormioSpace.md),
+              Expanded(flex: 3, child: Text(v, textAlign: TextAlign.right, style: FormioText.mono(size: 13))),
             ],
           ),
         );
@@ -108,7 +110,7 @@ class _MyDataCard extends StatelessWidget {
               TextButton.icon(
                 key: const Key('account.edit'),
                 onPressed: () => context.push(Routes.accountProfile),
-                icon: const Icon(Symbols.edit_rounded, size: 16),
+                icon: const Icon(Sym.edit, size: 16),
                 label: const Text('Editar'),
               ),
             ],
@@ -144,23 +146,18 @@ class _CalculatedGrid extends StatelessWidget {
       ('Proteína', Fmt.integer(c.proteinaObjetivoG), 'g/día'),
       ('% grasa', c.porcentajeGrasa == null ? '—' : Fmt.dec(c.porcentajeGrasa), 'US Navy'),
     ];
-    return GridView.count(
-      crossAxisCount: 3,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: FormioSpace.sm,
-      crossAxisSpacing: FormioSpace.sm,
-      childAspectRatio: 1.15,
+    return EqualGrid(
       children: [
         for (final (k, v, u) in items)
           FormioCard(
             padding: const EdgeInsets.all(FormioSpace.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(k, style: const TextStyle(fontSize: 11, color: FormioColors.textSecondary)),
-                FittedBox(child: Text(v, style: FormioText.mono(size: 20, weight: FontWeight.w700))),
+                Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
+                const SizedBox(height: FormioSpace.xs),
+                ScaleDown(child: Text(v, style: FormioText.mono(size: 20, weight: FontWeight.w700))),
+                const SizedBox(height: FormioSpace.xs),
                 Text(u,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -214,18 +211,31 @@ class _ProgressCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Inicial ${Fmt.kg(c.pesoInicialKg)} kg'
-                  '${c.fechaPesoInicial == null ? '' : ' · ${Fmt.dateShort(c.fechaPesoInicial!)}'}'
-                  '${c.pesoInicialManual ? ' · manual' : ''}',
-                  style: FormioText.mono(size: 11, color: FormioColors.textSecondary),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ScaleDown(
+                      child: Text('Inicial ${Fmt.kg(c.pesoInicialKg)} kg',
+                          style: FormioText.mono(size: 12, color: FormioColors.textSecondary)),
+                    ),
+                    if (c.fechaPesoInicial != null || c.pesoInicialManual)
+                      Text(
+                        [
+                          if (c.fechaPesoInicial != null) Fmt.dateShort(c.fechaPesoInicial!),
+                          if (c.pesoInicialManual) 'manual',
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: FormioText.mono(size: 11, color: FormioColors.textDisabled),
+                      ),
+                  ],
                 ),
               ),
               TextButton.icon(
                 key: const Key('account.initialWeight'),
                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                 onPressed: () => showInitialWeightSheet(context, c),
-                icon: const Icon(Symbols.edit_rounded, size: 16),
+                icon: const Icon(Sym.edit, size: 16),
                 label: const Text('Editar'),
               ),
             ],
@@ -334,7 +344,7 @@ class _ProgressChartsState extends ConsumerState<_ProgressCharts> {
     final plan = ref.watch(planProvider).value;
     final exercises = plan?.ejerciciosConCatalogo ?? const [];
     if (exercises.isEmpty) {
-      return const AsyncStateView.empty(message: 'Generá un plan en Gym para ver tus cargas.', icon: Symbols.show_chart_rounded);
+      return const AsyncStateView.empty(message: 'Generá un plan en Gym para ver tus cargas.', icon: Sym.showChart);
     }
     final selected = ref.watch(selectedLoadExerciseProvider) ?? exercises.first.ejercicioId!;
     return Column(
@@ -368,7 +378,7 @@ class _StreakAndAchievements extends ConsumerWidget {
         FormioCard(
           child: Row(
             children: [
-              const Icon(Symbols.local_fire_department_rounded, color: FormioColors.training, size: 32),
+              const Icon(Sym.localFireDepartment, color: FormioColors.training, size: 32),
               const SizedBox(width: FormioSpace.md),
               Expanded(
                 child: Column(
@@ -396,7 +406,7 @@ class _StreakAndAchievements extends ConsumerWidget {
           data: (list) => list.isEmpty
               ? const AsyncStateView.empty(
                   message: 'Tus logros aparecen al bajar cada kilo y en cada nuevo mínimo.',
-                  icon: Symbols.emoji_events_rounded)
+                  icon: Sym.emojiEvents)
               : FormioCard(
                   padding: EdgeInsets.zero,
                   child: Column(
@@ -424,16 +434,21 @@ class AchievementTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: Icon(
-        l.tipo == 'nuevoMinimo' ? Symbols.trending_down_rounded : Symbols.emoji_events_rounded,
+        l.tipo == 'nuevoMinimo' ? Sym.trendingDown : Sym.emojiEvents,
         color: l.tipo == 'nuevoMinimo' ? FormioColors.weight : FormioColors.meals,
       ),
-      title: Text(l.titulo),
-      subtitle: l.descripcion == null
-          ? null
-          : Text(l.descripcion!, style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
-      trailing: l.fecha == null
-          ? null
-          : Text(Fmt.dateShort(l.fecha!), style: FormioText.mono(size: 11, color: FormioColors.textDisabled)),
+      title: Text(l.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
+      // La fecha va debajo (no a la derecha) para dejarle todo el ancho al texto.
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (l.descripcion != null)
+            Text(l.descripcion!,
+                maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: FormioColors.textSecondary)),
+          if (l.fecha != null)
+            Text(Fmt.dateShort(l.fecha!), style: FormioText.mono(size: 11, color: FormioColors.textDisabled)),
+        ],
+      ),
     );
   }
 }

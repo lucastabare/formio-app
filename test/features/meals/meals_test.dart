@@ -165,7 +165,7 @@ void main() {
     expect(find.text('Hoy'), findsOneWidget);
     expect(find.text('Te quedan 1.560 kcal'), findsOneWidget);
     expect(find.text('Bife de cuadril'), findsOneWidget);
-    expect(find.text('13:05'), findsOneWidget);
+    expect(find.textContaining('13:05', findRichText: true), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('meals.prevDay')));
     await tester.pumpAndSettle();

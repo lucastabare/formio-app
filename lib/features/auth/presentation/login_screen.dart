@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -76,7 +76,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Symbols.alternate_email_rounded)),
+                    decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Sym.alternateEmail)),
                     validator: (v) {
                       final s = v?.trim() ?? '';
                       if (s.isEmpty) return 'Ingresá tu email';
@@ -94,10 +94,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onFieldSubmitted: (_) => _submit(),
                     decoration: InputDecoration(
                       labelText: 'Contraseña',
-                      prefixIcon: const Icon(Symbols.lock_rounded),
+                      prefixIcon: const Icon(Sym.lock),
                       suffixIcon: IconButton(
                         onPressed: () => setState(() => _obscure = !_obscure),
-                        icon: Icon(_obscure ? Symbols.visibility_rounded : Symbols.visibility_off_rounded),
+                        icon: Icon(_obscure ? Sym.visibility : Sym.visibilityOff),
                       ),
                     ),
                     validator: (v) => (v == null || v.isEmpty) ? 'Ingresá tu contraseña' : null,

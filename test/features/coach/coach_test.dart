@@ -97,7 +97,7 @@ void main() {
     expect(repo.sent.single, ('¿Qué ceno?', null));
     expect(find.text('¿Qué ceno?'), findsOneWidget);
     expect(find.byKey(const Key('coach.recipe')), findsOneWidget);
-    expect(find.text('≈ 520 kcal'), findsOneWidget);
+    expect(find.text('~520 kcal'), findsOneWidget);
     expect(find.byKey(const Key('coach.registerRecipe')), findsOneWidget);
   });
 

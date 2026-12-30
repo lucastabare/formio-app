@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../theme/formio_symbols.dart';
 
 import '../theme/formio_tokens.dart';
 
@@ -111,18 +111,20 @@ class FormioCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget body = Padding(padding: padding ?? const EdgeInsets.all(FormioSpace.lg), child: child);
-    if (accent != null) {
-      body = IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [Container(width: 3, color: accent), Expanded(child: body)],
-        ),
-      );
-    }
+    final body = Padding(padding: padding ?? const EdgeInsets.all(FormioSpace.card), child: child);
+    final content = onTap == null ? body : InkWell(onTap: onTap, child: body);
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: onTap == null ? body : InkWell(onTap: onTap, child: body),
+      // La franja va posicionada (no con IntrinsicHeight): así la tarjeta
+      // puede contener grillas y listas, que no informan alto intrínseco.
+      child: accent == null
+          ? content
+          : Stack(
+              children: [
+                content,
+                Positioned(left: 0, top: 0, bottom: 0, width: 3, child: ColoredBox(color: accent!)),
+              ],
+            ),
     );
   }
 }
@@ -135,12 +137,15 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Título de sección: 20 sp semibold (Space Grotesk), 24 arriba y 12 abajo.
     return Padding(
       padding: const EdgeInsets.only(top: FormioSpace.xl, bottom: FormioSpace.md),
       child: Row(
         children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
-          ?trailing,
+          Expanded(
+            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+          ),
+          if (trailing != null) ...[const SizedBox(width: FormioSpace.sm), trailing!],
         ],
       ),
     );
@@ -175,7 +180,103 @@ class PillarChip extends StatelessWidget {
   }
 }
 
-/// Número grande en JetBrains Mono con unidad.
+/// Grilla de [columns] columnas iguales en la que cada fila toma el alto de
+/// su celda más alta. A diferencia de GridView (alto fijo por proporción),
+/// el contenido nunca se desborda aunque el texto crezca o la pantalla sea
+/// angosta.
+class EqualGrid extends StatelessWidget {
+  const EqualGrid({super.key, required this.children, this.columns = 3, this.spacing = FormioSpace.sm});
+  final List<Widget> children;
+  final int columns;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i += columns) {
+      if (rows.isNotEmpty) rows.add(SizedBox(height: spacing));
+      rows.add(IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var j = 0; j < columns; j++) ...[
+              if (j > 0) SizedBox(width: spacing),
+              Expanded(child: i + j < children.length ? children[i + j] : const SizedBox.shrink()),
+            ],
+          ],
+        ),
+      ));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+  }
+}
+
+/// Achica (nunca agranda) a su hijo para que entre en el ancho disponible.
+/// Para números y etiquetas cortas que no deben partirse ni cortarse.
+class ScaleDown extends StatelessWidget {
+  const ScaleDown({super.key, required this.child, this.alignment = Alignment.centerLeft});
+  final Widget child;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, alignment: alignment, child: child);
+}
+
+/// Encabezado de tarjeta: ícono del pilar + etiqueta, siempre en una línea.
+class CardHeader extends StatelessWidget {
+  const CardHeader({super.key, required this.icon, required this.label, this.color, this.trailing, this.filled = false});
+  final IconData icon;
+  final String label;
+  final Color? color;
+  final Widget? trailing;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        FormioIcon(icon, size: 18, filled: filled, color: color ?? FormioColors.textSecondary),
+        const SizedBox(width: FormioSpace.sm),
+        Expanded(
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: FormioColors.textSecondary)),
+        ),
+        if (trailing != null) ...[const SizedBox(width: FormioSpace.sm), trailing!],
+      ],
+    );
+  }
+}
+
+/// Estado vacío compacto (dentro de una tarjeta o en lugar de un gráfico):
+/// ícono y una línea de texto.
+class EmptyHint extends StatelessWidget {
+  const EmptyHint({super.key, required this.icon, required this.message, this.height, this.action});
+  final IconData icon;
+  final String message;
+  final double? height;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: FormioSpace.lg, vertical: FormioSpace.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 32, color: FormioColors.textDisabled),
+          const SizedBox(height: FormioSpace.sm),
+          Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: FormioColors.textSecondary)),
+          if (action != null) ...[const SizedBox(height: FormioSpace.md), action!],
+        ],
+      ),
+    );
+    return height == null ? Center(child: body) : SizedBox(height: height, child: Center(child: SingleChildScrollView(child: body)));
+  }
+}
+
+/// Número grande en JetBrains Mono con unidad, en la misma línea.
 class MonoValue extends StatelessWidget {
   const MonoValue(this.value, {super.key, this.unit, this.size = 28, this.color});
   final String value;
@@ -186,6 +287,8 @@ class MonoValue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text.rich(
+      maxLines: 1,
+      softWrap: false,
       TextSpan(children: [
         TextSpan(text: value, style: FormioText.mono(size: size, weight: FontWeight.w700, color: color ?? FormioColors.textPrimary)),
         if (unit != null)
@@ -206,9 +309,9 @@ class AsyncStateView extends StatelessWidget {
         icon = null,
         _loading = true;
   const AsyncStateView.error({super.key, required this.message, this.onRetry})
-      : icon = Symbols.cloud_off_rounded,
+      : icon = Sym.cloudOff,
         _loading = false;
-  const AsyncStateView.empty({super.key, required this.message, this.icon = Symbols.inbox_rounded})
+  const AsyncStateView.empty({super.key, required this.message, this.icon = Sym.inbox})
       : onRetry = null,
         _loading = false;
 
@@ -228,7 +331,8 @@ class AsyncStateView extends StatelessWidget {
           children: [
             Icon(icon, size: 40, color: FormioColors.textDisabled),
             const SizedBox(height: FormioSpace.md),
-            Text(message ?? '', textAlign: TextAlign.center, style: const TextStyle(color: FormioColors.textSecondary)),
+            Text(message ?? '',
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: FormioColors.textSecondary)),
             if (onRetry != null) ...[
               const SizedBox(height: FormioSpace.lg),
               OutlinedButton(onPressed: onRetry, child: const Text('Reintentar')),

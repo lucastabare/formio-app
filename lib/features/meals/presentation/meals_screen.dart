@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/router/routes.dart';
@@ -70,7 +70,8 @@ class MealsDayTab extends ConsumerWidget {
               await ref.read(dayMealsProvider(fecha).future);
             },
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(FormioSpace.lg, FormioSpace.sm, FormioSpace.lg, 96),
+              key: const Key('meals.list'),
+              padding: kPagePadding.copyWith(top: FormioSpace.sm),
               children: [
                 summary.when(
                   loading: () => const SizedBox(height: 150, child: AsyncStateView.loading()),
@@ -81,7 +82,7 @@ class MealsDayTab extends ConsumerWidget {
                 const SizedBox(height: FormioSpace.md),
                 MetallicButton(
                   key: const Key('meals.add'),
-                  icon: Symbols.add_rounded,
+                  icon: Sym.add,
                   label: 'Agregar comida',
                   onPressed: () => openAddMeal(context, fecha: fecha),
                 ),
@@ -93,7 +94,7 @@ class MealsDayTab extends ConsumerWidget {
                   data: (list) => list.isEmpty
                       ? AsyncStateView.empty(
                           message: isToday ? 'Todavía no registraste comidas hoy.' : 'Sin comidas este día.',
-                          icon: Symbols.restaurant_rounded,
+                          icon: Sym.restaurant,
                         )
                       : Column(
                           children: [
@@ -129,7 +130,7 @@ class _DayNavigator extends ConsumerWidget {
         children: [
           IconButton(
             key: const Key('meals.prevDay'),
-            icon: const Icon(Symbols.chevron_left_rounded),
+            icon: const Icon(Sym.chevronLeft),
             onPressed: () => n.shift(-1),
           ),
           Expanded(
@@ -153,7 +154,7 @@ class _DayNavigator extends ConsumerWidget {
           ),
           IconButton(
             key: const Key('meals.nextDay'),
-            icon: const Icon(Symbols.chevron_right_rounded),
+            icon: const Icon(Sym.chevronRight),
             onPressed: isToday ? null : () => n.shift(1),
           ),
         ],
@@ -282,18 +283,26 @@ class _MealCard extends ConsumerWidget {
               children: [
                 Icon(Pillar.meals.icon, size: 18, color: Pillar.meals.color),
                 const SizedBox(width: FormioSpace.sm),
-                Flexible(
-                  child: Text(c.tipo.label,
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: c.tipo.label, style: Theme.of(context).textTheme.titleMedium),
+                      if (c.horaCorta != null)
+                        TextSpan(
+                          text: '  ${c.horaCorta!}',
+                          style: FormioText.mono(size: 12, color: FormioColors.textSecondary),
+                        ),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                if (c.horaCorta != null) ...[
-                  const SizedBox(width: FormioSpace.sm),
-                  Text(c.horaCorta!, style: FormioText.mono(size: 12, color: FormioColors.textSecondary)),
-                ],
-                const Spacer(),
+                const SizedBox(width: FormioSpace.sm),
                 Text('${Fmt.integer(c.kcalTotal)} kcal',
                     style: FormioText.mono(size: 14, weight: FontWeight.w700, color: FormioColors.meals)),
                 PopupMenuButton<String>(
+                  tooltip: 'Opciones',
+                  icon: const Icon(Sym.moreVert, color: FormioColors.textSecondary),
                   onSelected: (v) async {
                     if (v == 'add') openAddMeal(context, fecha: c.fecha, comida: c);
                     if (v == 'delete') {
@@ -327,7 +336,7 @@ class _MealCard extends ConsumerWidget {
                 color: FormioColors.redDeep,
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.only(right: FormioSpace.lg),
-                child: const Icon(Symbols.delete_rounded),
+                child: const Icon(Sym.delete),
               ),
               confirmDismiss: (_) async {
                 await _run(context, () => actions.removeItem(c, i));
@@ -352,7 +361,7 @@ class _MealCard extends ConsumerWidget {
                     if (i.origen == 'ia')
                       const Padding(
                         padding: EdgeInsets.only(right: 6),
-                        child: Icon(Symbols.auto_awesome_rounded, size: 14, color: FormioColors.textDisabled),
+                        child: Icon(Sym.autoAwesome, size: 14, color: FormioColors.textDisabled),
                       ),
                     Text(Fmt.integer(i.kcal), style: FormioText.mono(size: 13)),
                   ],

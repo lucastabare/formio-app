@@ -93,10 +93,12 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: FormioColors.card,
         surfaceTintColor: Colors.transparent,
-        // Neutro: el color lo pone el ícono relleno de cada pilar.
-        indicatorColor: FormioColors.surface,
+        // Activo: ícono relleno #F4F4F5 sobre #2A1215 con borde rojo de acento.
+        indicatorColor: FormioColors.navIndicator,
+        indicatorShape: const StadiumBorder(side: BorderSide(color: FormioColors.redDeep)),
         elevation: 0,
         height: 68,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (s) => TextStyle(
             fontFamily: FormioFonts.body,
@@ -109,9 +111,8 @@ abstract final class AppTheme {
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (s) => IconThemeData(
-            color: s.contains(WidgetState.selected)
-                ? FormioColors.redHighlight
-                : FormioColors.textSecondary,
+            size: 24,
+            color: s.contains(WidgetState.selected) ? FormioColors.textPrimary : FormioColors.textSecondary,
           ),
         ),
       ),
@@ -161,6 +162,27 @@ abstract final class AppTheme {
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(foregroundColor: FormioColors.textPrimary),
       ),
+      // Segmento elegido: fondo carbón rojizo con borde rojo y texto principal,
+      // como el indicador de la barra inferior.
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(48, 40)),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontFamily: FormioFonts.body, fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? FormioColors.navIndicator : Colors.transparent,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? FormioColors.textPrimary : FormioColors.textSecondary,
+          ),
+          side: const WidgetStatePropertyAll(BorderSide(color: FormioColors.border)),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(FormioRadii.md)),
+          ),
+          overlayColor: WidgetStatePropertyAll(FormioColors.red.withValues(alpha: 0.12)),
+        ),
+      ),
       chipTheme: ChipThemeData(
         backgroundColor: FormioColors.surface,
         side: const BorderSide(color: FormioColors.border),
@@ -170,6 +192,8 @@ abstract final class AppTheme {
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: FormioColors.surface,
         foregroundColor: FormioColors.textPrimary,
+        // FAB "Coach": círculo de 48 dp.
+        smallSizeConstraints: BoxConstraints.tightFor(width: FormioSpace.fabSize, height: FormioSpace.fabSize),
         elevation: 0,
         focusElevation: 0,
         hoverElevation: 0,

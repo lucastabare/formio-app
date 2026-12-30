@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -85,7 +85,7 @@ class _TreadmillSessionScreenState extends ConsumerState<TreadmillSessionScreen>
         title: const Text('Terminar sesión'),
         content: Text(
           '${nueva.minutos} min · ${Fmt.dec(nueva.velocidadKmh)} km/h · ${Fmt.dec(nueva.inclinacionPct)} %'
-          '${run.kcal == null ? '' : '\n≈ ${Fmt.integer(run.kcal)} kcal'}',
+          '${run.kcal == null ? '' : '\n~${Fmt.integer(run.kcal)} kcal'}',
           style: FormioText.mono(size: 14),
         ),
         actions: [
@@ -110,7 +110,7 @@ class _TreadmillSessionScreenState extends ConsumerState<TreadmillSessionScreen>
         builder: (ctx) => AlertDialog(
           title: const Text('¡Sesión guardada!'),
           content: Text(
-            '${Fmt.integer(s.minutos)} min · ≈ ${Fmt.integer(s.kcalEstimadas)} kcal',
+            '${Fmt.integer(s.minutos)} min · ~${Fmt.integer(s.kcalEstimadas)} kcal',
             style: FormioText.mono(size: 16, color: FormioColors.treadmill),
           ),
           actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Listo'))],
@@ -238,14 +238,14 @@ class _TreadmillSessionScreenState extends ConsumerState<TreadmillSessionScreen>
                   const SizedBox(height: FormioSpace.xl),
                   MetallicButton(
                     key: const Key('treadmill.start'),
-                    icon: run.running ? Symbols.pause_rounded : Symbols.play_arrow_rounded,
+                    icon: run.running ? Sym.pause : Sym.playArrow,
                     label: run.running ? 'Pausa' : (run.started ? 'Seguir' : 'Empezar'),
                     onPressed: _saving ? null : () => _toggle(run),
                   ),
                   const SizedBox(height: FormioSpace.md),
                   OutlinedButton.icon(
                     key: const Key('treadmill.finish'),
-                    icon: const Icon(Symbols.stop_rounded, color: FormioColors.redHighlight),
+                    icon: const Icon(Sym.stop, color: FormioColors.redHighlight),
                     label: Text(_saving ? 'Guardando…' : 'Terminar'),
                     onPressed: (!run.started || _saving) ? null : () => _finish(run),
                   ),
@@ -316,6 +316,14 @@ class _Clock extends StatelessWidget {
   }
 }
 
+/// Botones − / + de 48 dp: superficie con borde, ícono principal.
+final _stepStyle = IconButton.styleFrom(
+  minimumSize: const Size.square(FormioSpace.minTouch),
+  backgroundColor: FormioColors.surface,
+  foregroundColor: FormioColors.textPrimary,
+  side: const BorderSide(color: FormioColors.border),
+);
+
 class _Stepper extends StatelessWidget {
   const _Stepper({
     required this.keyPrefix,
@@ -340,24 +348,28 @@ class _Stepper extends StatelessWidget {
         padding: const EdgeInsets.all(FormioSpace.md),
         child: Column(
           children: [
-            Text(label, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 12)),
-            const SizedBox(height: 4),
-            FittedBox(child: MonoValue(value, key: Key('$keyPrefix.value'), unit: unit, size: 30)),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 13)),
+            const SizedBox(height: FormioSpace.xs),
+            ScaleDown(alignment: Alignment.center, child: MonoValue(value, key: Key('$keyPrefix.value'), unit: unit, size: 30)),
             if (hint != null)
               Text('objetivo $hint', style: FormioText.mono(size: 10, color: FormioColors.textDisabled)),
             const SizedBox(height: FormioSpace.sm),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                IconButton.filledTonal(
+                IconButton.outlined(
+                  style: _stepStyle,
+                  iconSize: 24,
                   key: Key('$keyPrefix.minus'),
                   onPressed: onMinus,
-                  icon: const Icon(Symbols.remove_rounded),
+                  icon: const Icon(Sym.remove),
                 ),
-                IconButton.filledTonal(
+                IconButton.outlined(
+                  style: _stepStyle,
+                  iconSize: 24,
                   key: Key('$keyPrefix.plus'),
                   onPressed: onPlus,
-                  icon: const Icon(Symbols.add_rounded),
+                  icon: const Icon(Sym.add),
                 ),
               ],
             ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../theme/formio_symbols.dart';
 
 import '../../features/notifications/presentation/notifications_providers.dart';
 import '../router/routes.dart';
@@ -60,7 +60,7 @@ class NotificationBell extends ConsumerWidget {
       icon: Badge(
         isLabelVisible: unread > 0,
         label: Text(unread > 99 ? '99+' : '$unread', style: FormioText.mono(size: 10, weight: FontWeight.w700)),
-        child: const Icon(Symbols.notifications_rounded),
+        child: const Icon(Sym.notifications),
       ),
     );
   }

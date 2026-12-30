@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -88,7 +88,7 @@ class _ExcludedFoodsSheetState extends ConsumerState<ExcludedFoodsSheet> {
                     : Text('Salvo: ${_items[i].excepciones.join(', ')}',
                         style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
                 trailing: IconButton(
-                  icon: const Icon(Symbols.close_rounded, size: 18),
+                  icon: const Icon(Sym.close, size: 18),
                   onPressed: () => setState(() => _items.removeAt(i)),
                 ),
               ),
@@ -110,7 +110,7 @@ class _ExcludedFoodsSheetState extends ConsumerState<ExcludedFoodsSheet> {
               child: TextButton.icon(
                 key: const Key('excluded.add'),
                 onPressed: _add,
-                icon: const Icon(Symbols.add_rounded),
+                icon: const Icon(Sym.add),
                 label: const Text('Agregar'),
               ),
             ),

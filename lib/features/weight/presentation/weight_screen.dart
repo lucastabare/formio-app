@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/formio_tokens.dart';
@@ -71,7 +71,8 @@ class _WeightContent extends ConsumerWidget {
     final progress = ref.watch(weightProgressProvider);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(FormioSpace.lg, FormioSpace.lg, FormioSpace.lg, 96),
+      key: const Key('weight.list'),
+      padding: kPagePadding,
       children: [
         progress.when(
           loading: () => const SizedBox(height: 180, child: AsyncStateView.loading()),
@@ -89,17 +90,24 @@ class _WeightContent extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(loadedToday ? 'Peso de hoy' : 'Todavía no cargaste el peso de hoy',
-                        style: const TextStyle(color: FormioColors.textSecondary, fontSize: 13)),
-                    const SizedBox(height: 4),
-                    MonoValue(Fmt.kg(o.pesoActualKg ?? last?.pesoKg), unit: 'kg', size: 36, color: FormioColors.weight),
+                    Text(loadedToday ? 'Peso de hoy' : 'Falta el peso de hoy',
+                        key: const Key('weight.quickLabel'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: FormioColors.textSecondary, fontSize: 14)),
+                    const SizedBox(height: FormioSpace.xs),
+                    ScaleDown(
+                      child: MonoValue(Fmt.kg(o.pesoActualKg ?? last?.pesoKg),
+                          unit: 'kg', size: 36, color: FormioColors.weight),
+                    ),
                   ],
                 ),
               ),
+              const SizedBox(width: FormioSpace.md),
               MetallicButton(
                 key: const Key('weight.quickAdd'),
                 expand: false,
-                icon: Symbols.add_rounded,
+                icon: Sym.add,
                 label: 'Cargar',
                 onPressed: () => showWeightEntrySheet(context, lastKg: last?.pesoKg),
               ),
@@ -118,7 +126,6 @@ class _WeightContent extends ConsumerWidget {
           ),
         ),
         FormioCard(
-          padding: const EdgeInsets.fromLTRB(FormioSpace.sm, FormioSpace.lg, FormioSpace.lg, FormioSpace.sm),
           child: Column(
             children: [
               switch (progress) {
@@ -140,7 +147,7 @@ class _WeightContent extends ConsumerWidget {
         ),
         const SectionTitle('Historial'),
         if (o.pesos.isEmpty)
-          const AsyncStateView.empty(message: 'Sin pesajes en este rango.', icon: Symbols.monitor_weight_rounded)
+          const AsyncStateView.empty(message: 'Sin pesajes en este rango.', icon: Sym.monitorWeight)
         else
           FormioCard(
             padding: EdgeInsets.zero,
@@ -173,11 +180,13 @@ class _Legend extends StatelessWidget {
                 ? CircleAvatar(radius: 3, backgroundColor: c)
                 : Container(width: 14, height: dashed ? 1.5 : 2.5, color: c),
             const SizedBox(width: 6),
-            Text(t, style: const TextStyle(fontSize: 11, color: FormioColors.textSecondary)),
+            Text(t, style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
           ],
         );
     return Wrap(
       spacing: FormioSpace.lg,
+      runSpacing: FormioSpace.xs,
+      alignment: WrapAlignment.center,
       children: [
         item(FormioColors.weight, 'Peso diario', dot: true),
         item(FormioColors.weight, 'Media 7 días'),
@@ -218,10 +227,13 @@ class _WeightRow extends ConsumerWidget {
     final d = previous == null ? null : p.pesoKg - previous!.pesoKg;
     return ListTile(
       onTap: () => showWeightEntrySheet(context, editing: p),
-      title: Text(Fmt.weekdayDayMonth(p.fechaHora), style: const TextStyle(fontSize: 14)),
+      title: Text(Fmt.weekdayShort(p.fechaHora),
+          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
       subtitle: Text(
         [Fmt.time(p.fechaHora), if (p.nota != null && p.nota!.isNotEmpty) p.nota!].join(' · '),
-        style: const TextStyle(color: FormioColors.textSecondary, fontSize: 12),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: FormioColors.textSecondary, fontSize: 13),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -239,7 +251,7 @@ class _WeightRow extends ConsumerWidget {
           ),
           IconButton(
             tooltip: 'Borrar',
-            icon: const Icon(Symbols.delete_rounded, size: 20, color: FormioColors.textDisabled),
+            icon: const Icon(Sym.delete, size: 20, color: FormioColors.textDisabled),
             onPressed: () => _delete(context, ref),
           ),
         ],

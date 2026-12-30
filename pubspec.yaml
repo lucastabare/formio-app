@@ -22,7 +22,6 @@ dependencies:
   flutter_local_notifications: ^22.3.3
   cached_network_image: ^3.4.1
   intl: ^0.20.2
-  material_symbols_icons: ^4.2960.0
   wakelock_plus: ^1.6.1
   flutter_svg: ^2.3.0
   timezone: ^0.11.2
@@ -71,6 +70,13 @@ flutter:
           weight: 500
         - asset: assets/fonts/JetBrainsMono-700.ttf
           weight: 700
+    # Íconos: Material Symbols Rounded en fuentes estáticas (tool/icons/generate_icons.py).
+    - family: FormioSymbols
+      fonts:
+        - asset: assets/fonts/FormioSymbols-Outline.ttf
+    - family: FormioSymbolsFilled
+      fonts:
+        - asset: assets/fonts/FormioSymbols-Filled.ttf
 
 # Ícono de la app (dart run flutter_launcher_icons). PNG generados por tool/brand/generate_brand.py.
 flutter_launcher_icons:

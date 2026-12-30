@@ -184,7 +184,7 @@ void main() {
     expect(find.text('−0,4'), findsOneWidget); // vs ayer
     expect(find.text('Cuerpo completo A'), findsOneWidget);
     expect(find.byKey(const Key('home.startRoutine')), findsOneWidget);
-    expect(find.textContaining('mejor 6'), findsOneWidget);
+    expect(find.text('Mejor 6', findRichText: true), findsOneWidget);
     expect(find.byKey(const Key('home.register')), findsOneWidget);
     // Cinta en la daily: objetivo de hoy y "Empezar".
     expect(find.byKey(const Key('home.treadmill')), findsOneWidget);

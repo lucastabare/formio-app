@@ -16,6 +16,8 @@ class EjercicioPrescrito {
     this.descansoSeg,
     this.pesoSugeridoKg,
     this.indicacion,
+    this.notas,
+    this.imagenes = const [],
   });
 
   final String rutinaEjercicioId;
@@ -33,6 +35,10 @@ class EjercicioPrescrito {
   final int? descansoSeg;
   final double? pesoSugeridoKg;
   final String? indicacion;
+  final String? notas;
+
+  /// URLs públicas de las 2 imágenes (vienen en rutina-del-dia y plan-semanal).
+  final List<String> imagenes;
 
   bool get esFuerza => tipo == 'fuerza';
   bool get esCardio => tipo == 'cardio';
@@ -61,7 +67,18 @@ class EjercicioPrescrito {
         descansoSeg: asInt(j['descansoSeg']),
         pesoSugeridoKg: asDouble(j['pesoSugeridoKg']),
         indicacion: asString(j['indicacion']),
+        notas: asString(j['notas']),
+        imagenes: asStringList(j['imagenes']),
       );
+
+  /// "4 series × 10–12 reps", "3 × 45 s", "20 min".
+  String get prescripcionLarga {
+    if (esCardio) return prescripcion;
+    final reps = duracionSeg != null && (repsMin == null || esCore)
+        ? '$duracionSeg s'
+        : (repsMin != null && repsMax != null && repsMin != repsMax ? '$repsMin–$repsMax reps' : '${repsMax ?? repsMin ?? '—'} reps');
+    return series > 0 ? '$series ${series == 1 ? 'serie' : 'series'} × $reps' : reps;
+  }
 }
 
 /// `GET /api/plan/rutina-del-dia`.
@@ -224,16 +241,24 @@ class Ejercicio {
     this.grupoMuscular,
     this.equipamiento,
     this.nivel,
+    this.musculosSecundarios = const [],
     this.instrucciones = const [],
+    this.instruccionesTraducidas = true,
     this.imagenes = const [],
   });
 
   final String id;
   final String nombre;
+
+  /// Músculo principal (en español si la API lo tiene traducido).
   final String? grupoMuscular;
+  final List<String> musculosSecundarios;
   final String? equipamiento;
   final String? nivel;
+
+  /// Pasos (en español si `instruccionesTraducidas`).
   final List<String> instrucciones;
+  final bool instruccionesTraducidas;
 
   /// Las 2 URLs públicas (`https://…/media/<fuente>/<id>/0.jpg` y `1.jpg`),
   /// sin headers. Vacía si el ejercicio no tiene imágenes.
@@ -257,7 +282,9 @@ class Ejercicio {
       grupoMuscular: asString(j['grupoMuscularEs']) ?? asString(j['grupoMuscular']),
       equipamiento: asString(j['equipamientoEs']) ?? asString(j['equipamiento']),
       nivel: asString(j['nivel']),
+      musculosSecundarios: asStringList(j['musculosSecundarios']),
       instrucciones: es.isNotEmpty ? es : instr(j['instrucciones']),
+      instruccionesTraducidas: es.isNotEmpty || j['instruccionesTraducidas'] != false,
       imagenes: asStringList(j['imagenes']),
     );
   }

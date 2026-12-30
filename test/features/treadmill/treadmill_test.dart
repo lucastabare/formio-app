@@ -242,7 +242,7 @@ void main() {
     expect(find.text('Semana 2 · 1/3 días'), findsOneWidget);
     expect(find.byKey(const Key('treadmill.tab.start')), findsOneWidget);
     expect(find.text('65 min', findRichText: true), findsOneWidget);
-    expect(find.textContaining('nivel 1'), findsOneWidget);
+    expect(find.textContaining('Nivel 1 ·'), findsOneWidget);
     expect(find.text('70 kcal'), findsOneWidget);
   });
 }

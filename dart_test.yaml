@@ -1,0 +1,4 @@
+tags:
+  # Comparaciones de imagen (test/ui/golden_test.dart): dependen del sistema
+  # operativo que rasteriza el texto. El CI las excluye con --exclude-tags.
+  golden: {}

@@ -19,7 +19,8 @@ class CaloriesHistoryTab extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => ref.refresh(caloriesHistoryProvider.future),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(FormioSpace.lg, FormioSpace.md, FormioSpace.lg, 96),
+        key: const Key('calories.list'),
+        padding: kPagePadding.copyWith(top: FormioSpace.sm),
         children: [
           SectionTitle(
             'Calorías por día',
@@ -54,7 +55,6 @@ class _Content extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FormioCard(
-          padding: const EdgeInsets.fromLTRB(FormioSpace.sm, FormioSpace.lg, FormioSpace.lg, FormioSpace.sm),
           child: Column(
             children: [
               CaloriesHistoryChart(
@@ -65,12 +65,12 @@ class _Content extends StatelessWidget {
                 goal: goal,
               ),
               const SizedBox(height: FormioSpace.sm),
-              const _Legend(),
+              _Legend(goal: goal),
             ],
           ),
         ),
         const SizedBox(height: FormioSpace.md),
-        Row(
+        _StatRow(
           children: [
             Expanded(
               child: _Stat(
@@ -88,17 +88,17 @@ class _Content extends StatelessWidget {
             Expanded(
               child: _Stat(
                 key: const Key('calories.withinGoal'),
-                label: 'Días dentro del objetivo',
+                label: 'Días en objetivo',
                 value: '${h.diasDentroDelObjetivo}',
                 unit: 'de ${h.diasConRegistro}',
                 color: FormioColors.success,
-                footer: 'kcal netas ≤ objetivo',
+                footer: 'netas sin pasar el objetivo',
               ),
             ),
           ],
         ),
         const SizedBox(height: FormioSpace.md),
-        Row(
+        _StatRow(
           children: [
             Expanded(
               child: _Stat(
@@ -126,8 +126,19 @@ class _Content extends StatelessWidget {
   }
 }
 
+/// Fila de dos indicadores con el mismo alto.
+class _StatRow extends StatelessWidget {
+  const _StatRow({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) =>
+      IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: children));
+}
+
 class _Legend extends StatelessWidget {
-  const _Legend();
+  const _Legend({this.goal});
+  final double? goal;
 
   @override
   Widget build(BuildContext context) {
@@ -136,15 +147,17 @@ class _Legend extends StatelessWidget {
           children: [
             Container(width: line ? 14 : 8, height: line ? 1.5 : 8, color: c),
             const SizedBox(width: 6),
-            Text(t, style: const TextStyle(fontSize: 11, color: FormioColors.textSecondary)),
+            Text(t, style: const TextStyle(fontSize: 12, color: FormioColors.textSecondary)),
           ],
         );
     return Wrap(
       spacing: FormioSpace.lg,
+      runSpacing: FormioSpace.xs,
+      alignment: WrapAlignment.center,
       children: [
         item(FormioColors.meals, 'Consumidas'),
         item(FormioColors.training, 'Quemadas'),
-        item(FormioColors.textSecondary, 'Objetivo', line: true),
+        item(FormioColors.textSecondary, goal == null ? 'Objetivo' : 'Objetivo ${Fmt.integer(goal!)}', line: true),
       ],
     );
   }
@@ -160,16 +173,21 @@ class _Stat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FormioCard(
-        padding: const EdgeInsets.all(FormioSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: FormioColors.textSecondary, fontSize: 12)),
-            const SizedBox(height: 4),
-            FittedBox(child: MonoValue(value, unit: unit, size: 22, color: color)),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: FormioColors.textSecondary, fontSize: 13)),
+            const SizedBox(height: FormioSpace.xs),
+            ScaleDown(child: MonoValue(value, unit: unit, size: 22, color: color)),
             if (footer != null) ...[
-              const SizedBox(height: 2),
-              Text(footer!, style: const TextStyle(color: FormioColors.textDisabled, fontSize: 11)),
+              const SizedBox(height: FormioSpace.xs),
+              Text(footer!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: FormioColors.textDisabled, fontSize: 12)),
             ],
           ],
         ),

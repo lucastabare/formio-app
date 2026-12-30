@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../theme/formio_symbols.dart';
 
 import '../theme/formio_tokens.dart';
 
@@ -81,7 +81,7 @@ class _Key extends StatelessWidget {
         onTap: onTap,
         child: Center(
           child: label == '⌫'
-              ? const Icon(Symbols.backspace_rounded, color: FormioColors.textSecondary)
+              ? const Icon(Sym.backspace, color: FormioColors.textSecondary)
               : Text(label, style: FormioText.mono(size: 26, weight: FontWeight.w500)),
         ),
       ),

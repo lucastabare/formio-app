@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import '../../../core/theme/formio_symbols.dart';
 
 import '../../../core/theme/formio_tokens.dart';
 import '../../../core/utils/format.dart';
@@ -21,9 +21,12 @@ class NotificationsScreen extends ConsumerWidget {
         title: 'Notificaciones',
         showBell: false,
         actions: [
-          TextButton(
+          // Ícono (no texto) para que el título no se corte en 320-360 dp.
+          IconButton(
+            key: const Key('notifications.markAll'),
+            tooltip: 'Marcar todas como leídas',
             onPressed: hasUnread ? () => ref.read(notificationsControllerProvider.notifier).markAllRead() : null,
-            child: const Text('Marcar todas'),
+            icon: const Icon(Sym.doneAll),
           ),
         ],
       ),
@@ -38,7 +41,7 @@ class NotificationsScreen extends ConsumerWidget {
           data: (items) => items.isEmpty
               ? ListView(children: const [
                   SizedBox(height: 120),
-                  AsyncStateView.empty(message: 'No tenés notificaciones.', icon: Symbols.notifications_rounded),
+                  AsyncStateView.empty(message: 'No tenés notificaciones.', icon: Sym.notifications),
                 ])
               : ListView.separated(
                   padding: const EdgeInsets.all(FormioSpace.lg),
@@ -61,9 +64,9 @@ class _NotificationTile extends StatelessWidget {
   final VoidCallback onTap;
 
   (IconData, Color) get _style => switch (n.tipo) {
-        'logro' => (Symbols.emoji_events_rounded, FormioColors.meals),
-        'recordatorio' => (Symbols.alarm_rounded, FormioColors.redHighlight),
-        _ => (Symbols.info_rounded, FormioColors.textSecondary),
+        'logro' => (Sym.emojiEvents, FormioColors.meals),
+        'recordatorio' => (Sym.alarm, FormioColors.redHighlight),
+        _ => (Sym.info, FormioColors.textSecondary),
       };
 
   @override

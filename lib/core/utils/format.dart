@@ -21,7 +21,13 @@ abstract final class Fmt {
   }
 
   static String dayMonth(DateTime d) => DateFormat("d MMM", 'es_AR').format(d);
+
+  /// Fecha corta de los ejes de gráficos: "15/12".
+  static String axisDate(DateTime d) => '${d.day}/${d.month}';
   static String weekdayDayMonth(DateTime d) => _cap(DateFormat("EEEE d 'de' MMMM", 'es_AR').format(d));
+  /// "Dom 13 dic": fecha corta para listas, siempre en una línea.
+  static String weekdayShort(DateTime d) =>
+      _cap(DateFormat('EEE d MMM', 'es_AR').format(d).replaceAll('.', ''));
   static String shortWeekday(DateTime d) => _cap(DateFormat('EEE', 'es_AR').format(d).replaceAll('.', ''));
   static String dateShort(DateTime d) => DateFormat('dd/MM/yy', 'es_AR').format(d);
   static String time(DateTime d) => DateFormat('HH:mm', 'es_AR').format(d);
